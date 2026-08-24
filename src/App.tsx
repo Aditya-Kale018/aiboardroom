@@ -1,14 +1,18 @@
-import type { CSSProperties } from 'react'
+import type { CSSProperties, FormEvent } from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
+  ArrowRight,
   ChevronDown,
   CirclePlay,
   Files,
+  LockKeyhole,
+  LogOut,
   PauseCircle,
   Plus,
   Send,
   Settings2,
   Share2,
+  UserRound,
 } from 'lucide-react'
 import { Sidebar } from './components/Sidebar'
 import { PersonaCard } from './components/PersonaCard'
@@ -39,6 +43,10 @@ type SessionStatus = 'LIVE' | 'ABORTED' | 'COMPLETE' | 'READY'
 type SessionPhase = 'initial' | 'debate' | 'complete'
 type ViewMode = 'briefing' | 'floor' | 'record'
 type PageMode = 'new' | 'history' | 'replays' | 'personas' | 'settings'
+const DEMO_CREDENTIALS = {
+  id: 'admin@aiboardroom.local',
+  password: 'Boardroom2026',
+}
 
 function resetPersonas(selectedIds: Set<string>): Persona[] {
   return mockPersonas.map((persona) => ({
@@ -53,6 +61,106 @@ function resetPersonas(selectedIds: Set<string>): Persona[] {
     debateStatus: 'Listening for board signals',
     hasRetry: false,
   }))
+}
+
+type LoginScreenProps = {
+  loginId: string
+  password: string
+  errorMessage: string
+  onLoginIdChange: (value: string) => void
+  onPasswordChange: (value: string) => void
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void
+}
+
+function LoginScreen({
+  loginId,
+  password,
+  errorMessage,
+  onLoginIdChange,
+  onPasswordChange,
+  onSubmit,
+}: LoginScreenProps) {
+  const loginHighlights = ['Multi-agent review', 'Live debate record', 'Evidence-linked verdict']
+
+  return (
+    <div className="login-shell">
+      <div className="login-panel">
+        <div className="login-copy">
+          <div className="login-crest" aria-hidden="true">
+            <div className="login-crest__rings">
+              <span className="login-crest__ring login-crest__ring--outer" />
+              <span className="login-crest__ring login-crest__ring--inner" />
+              <span className="login-crest__core">AB</span>
+            </div>
+            <div className="login-crest__caption">
+              <span>AI Boardroom</span>
+              <small>Decision system</small>
+            </div>
+          </div>
+
+          <div className="login-copy__content">
+            <span className="hero-kicker">Executive Access</span>
+            <h1>
+              <span className="login-title-prefix">Sign in to the</span>{' '}
+              <span className="login-title-mark">AI Boardroom</span>
+            </h1>
+            <p>
+              A structured AI decision room for executive review, debate, and final recommendation.
+            </p>
+
+            <div className="login-highlights login-highlights--compact">
+              {loginHighlights.map((item) => (
+                <span key={item} className="login-highlight-chip">
+                  {item}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="login-card">
+          <div className="login-card__header">
+            <span className="panel-kicker">Welcome Back</span>
+            <p>Enter your boardroom credentials to continue.</p>
+          </div>
+
+          <form className="login-form" onSubmit={onSubmit}>
+            <label className="login-field">
+              <span className="micro-label">Login ID</span>
+              <div className="login-input">
+                <UserRound size={16} />
+                <input
+                  value={loginId}
+                  onChange={(event) => onLoginIdChange(event.target.value)}
+                  placeholder="Boardroom ID"
+                />
+              </div>
+            </label>
+
+            <label className="login-field">
+              <span className="micro-label">Password</span>
+              <div className="login-input">
+                <LockKeyhole size={16} />
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(event) => onPasswordChange(event.target.value)}
+                  placeholder="Password"
+                />
+              </div>
+            </label>
+
+            {errorMessage ? <p className="login-error">{errorMessage}</p> : null}
+
+            <button type="submit" className="primary-button login-submit">
+              Enter Boardroom
+              <ArrowRight size={16} />
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  )
 }
 
 function App() {
@@ -81,8 +189,13 @@ function App() {
   const [autoScroll, setAutoScroll] = useState(true)
   const [viewMode, setViewMode] = useState<ViewMode>('floor')
   const [pageMode, setPageMode] = useState<PageMode>('new')
+  const [isAuthenticated, setIsAuthenticated] = useState(false)
+  const [loginId, setLoginId] = useState('')
+  const [loginPassword, setLoginPassword] = useState('')
+  const [loginError, setLoginError] = useState('')
+  const [isSessionBooting, setIsSessionBooting] = useState(false)
   const [actionMessage, setActionMessage] = useState(
-    'Press Submit to start the live dummy boardroom session.',
+    'Sign in, then start a new boardroom session from the left navigation.',
   )
 
   const timerRef = useRef<number | null>(null)
@@ -250,6 +363,40 @@ function App() {
     timerRef.current = window.setInterval(() => {
       setTimerSeconds((current) => current + 1)
     }, 1000)
+  }
+
+  function prepareNewSession() {
+    if (selectedCount === 0) {
+      setActionMessage('Select at least one persona before provisioning a new session.')
+      return
+    }
+
+    clearLiveTimers()
+    setIsSessionBooting(true)
+    setPageMode('new')
+    setViewMode('floor')
+    setSessionStatus('READY')
+    setSessionPhase('initial')
+    setTimerSeconds(0)
+    setSelectedSpeakerIndex(0)
+    setActiveSpeakerId(null)
+    setStreamedDebates({})
+    setIsStreaming(false)
+    setStreamLabel('Preparing session runtime')
+
+    const selectedIds = new Set(selectedPersonas.map((persona) => persona.id))
+    setPersonas(resetPersonas(selectedIds))
+    setActionMessage('Provisioning a fresh boardroom and syncing the selected executive panel...')
+
+    queueTimeout(() => {
+      setActionMessage('Indexing attached files and building the opening response queue...')
+    }, 450)
+
+    queueTimeout(() => {
+      setActionMessage('Session is live. Initial positions are now being requested from the board.')
+      setIsSessionBooting(false)
+      startLiveSession()
+    }, 1300)
   }
 
   function startDebateFlow(selectedIds: string[]) {
@@ -517,6 +664,7 @@ function App() {
   function handleAbortOrRestart() {
     if (sessionStatus === 'LIVE') {
       clearLiveTimers()
+      setIsSessionBooting(false)
       setSessionStatus('ABORTED')
       setIsStreaming(false)
       setActiveSpeakerId(null)
@@ -525,7 +673,23 @@ function App() {
       return
     }
 
-    startLiveSession()
+    prepareNewSession()
+  }
+
+  function handleLogin(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+
+    if (
+      loginId.trim() === DEMO_CREDENTIALS.id &&
+      loginPassword === DEMO_CREDENTIALS.password
+    ) {
+      setIsAuthenticated(true)
+      setLoginError('')
+      setActionMessage('Access granted. Start a new session to provision the boardroom.')
+      return
+    }
+
+    setLoginError('Incorrect ID or password. Use the demo credentials shown on the card.')
   }
 
   function handleSidebarSelect(id: string) {
@@ -559,14 +723,22 @@ function App() {
 
     if (id === 'new') {
       setPageMode('new')
-      setViewMode('floor')
-      startLiveSession()
+      prepareNewSession()
     }
   }
 
-  useEffect(() => {
-    startLiveSession()
-  }, [])
+  if (!isAuthenticated) {
+    return (
+      <LoginScreen
+        loginId={loginId}
+        password={loginPassword}
+        errorMessage={loginError}
+        onLoginIdChange={setLoginId}
+        onPasswordChange={setLoginPassword}
+        onSubmit={handleLogin}
+      />
+    )
+  }
 
   return (
     <div className={`app-shell view-${viewMode}`}>
@@ -608,9 +780,23 @@ function App() {
               <Settings2 size={16} />
               Auto-scroll {autoScroll ? 'On' : 'Off'}
             </button>
+            <button
+              type="button"
+              className="ghost-button"
+              onClick={() => {
+                clearLiveTimers()
+                setIsSessionBooting(false)
+                setIsAuthenticated(false)
+                setSessionStatus('READY')
+                setActionMessage('Signed out. Sign in again to launch the boardroom.')
+              }}
+            >
+              <LogOut size={16} />
+              Log out
+            </button>
             <button type="button" className="ghost-button" onClick={handleAbortOrRestart}>
               {sessionStatus === 'LIVE' ? <PauseCircle size={16} /> : <CirclePlay size={16} />}
-              {sessionStatus === 'LIVE' ? 'Abort Session' : 'Run Again'}
+              {sessionStatus === 'LIVE' ? 'Abort Session' : isSessionBooting ? 'Preparing...' : 'Run Again'}
             </button>
             <button type="button" className="primary-button" onClick={() => setIsShareOpen(true)}>
               <Share2 size={16} />
@@ -813,9 +999,14 @@ function App() {
                 >
                   <Settings2 size={16} />
                 </button>
-                <button type="button" className="primary-button" onClick={startLiveSession}>
+                <button
+                  type="button"
+                  className="primary-button"
+                  onClick={prepareNewSession}
+                  disabled={isSessionBooting}
+                >
                   <Send size={15} />
-                  Submit
+                  {isSessionBooting ? 'Preparing' : 'Submit'}
                 </button>
               </div>
             </div>
