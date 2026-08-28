@@ -2879,7 +2879,20 @@ textarea:focus-visible {
   width: 100%;
   height: 100%;
   flex: 0 0 auto;
+  background-color: #121212;
+  background-image: url('/avatars/persona-sprite.png');
+  background-repeat: no-repeat;
+  background-size: 400% auto;
 }
+
+.persona-avatar--cto { background-position: 0 0; }
+.persona-avatar--cfo { background-position: 33.333% 0; }
+.persona-avatar--gc { background-position: 66.667% 0; }
+.persona-avatar--cmo { background-position: 100% 0; }
+.persona-avatar--cos { background-position: 0 75%; }
+.persona-avatar--ds { background-position: 33.333% 75%; }
+.persona-avatar--sec { background-position: 66.667% 75%; }
+.persona-avatar--people { background-position: 100% 75%; }
 
 .persona-card__avatar,
 .agent-chip__avatar,
