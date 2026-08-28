@@ -68,7 +68,7 @@ export function PersonaManager({
         </div>
 
         <div className="modal-footer">
-          <p>At least one persona should remain selected before starting a live session.</p>
+          <p>Select at least one executive before starting a live session.</p>
           <button type="button" className="primary-button compact" onClick={onClose}>
             Done
           </button>

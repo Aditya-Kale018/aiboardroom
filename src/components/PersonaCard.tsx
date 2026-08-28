@@ -4,6 +4,8 @@ import type { Persona } from '../types'
 
 type PersonaCardProps = {
   persona: Persona
+  debateText?: string
+  isDebating?: boolean
   onRetry: (personaId: string) => void
 }
 
@@ -16,7 +18,7 @@ const statusIcon = {
   Complete: CheckCircle2,
 }
 
-export function PersonaCard({ persona, onRetry }: PersonaCardProps) {
+export function PersonaCard({ persona, debateText = '', isDebating = false, onRetry }: PersonaCardProps) {
   const Icon = persona.icon
   const StatusIcon = statusIcon[persona.status]
   const isLoading = persona.status === 'Thinking' || persona.status === 'Waiting'
@@ -84,6 +86,16 @@ export function PersonaCard({ persona, onRetry }: PersonaCardProps) {
           <p>{persona.counsel}</p>
         )}
       </div>
+
+      {debateText || isDebating ? (
+        <div className="persona-card__debate" aria-live="polite">
+          <span className="micro-label">Rebuttal</span>
+          <p>
+            {debateText}
+            {isDebating ? <span className="streaming-caret" aria-hidden="true" /> : null}
+          </p>
+        </div>
+      ) : null}
 
       <footer className="persona-card__footer">
         <span>{persona.timeLabel}</span>

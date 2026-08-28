@@ -2210,6 +2210,12 @@ textarea:focus-visible {
   }
 }
 
+@media (max-width: 960px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 720px) {
   .login-shell {
     padding: 16px;
@@ -2863,5 +2869,349 @@ textarea:focus-visible {
 
   .demo-access code {
     text-align: left;
+  }
+}
+
+/* Simplified boardroom ----------------------------------------------------- */
+
+.app-shell {
+  grid-template-columns: 224px minmax(0, 1fr);
+}
+
+.sidebar .nav-description {
+  display: none;
+}
+
+.sidebar .nav-item {
+  min-height: 46px;
+}
+
+.page-new {
+  gap: 16px;
+}
+
+.page-new .topbar {
+  padding: 18px 20px;
+}
+
+.page-new .topbar-copy {
+  max-width: 720px;
+}
+
+.page-new .topbar h1 {
+  font-size: clamp(2rem, 3vw, 3.2rem);
+  letter-spacing: -0.04em;
+}
+
+.page-new .autoscroll-button,
+.page-new .session-control-button {
+  display: none;
+}
+
+.page-new .session-overview,
+.page-new .briefing-grid,
+.page-new .control-strip,
+.page-new .status-strip {
+  display: none;
+}
+
+.page-new .composer-layout {
+  order: 1;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 12px;
+}
+
+.page-new .composer-card,
+.page-new .selection-card {
+  min-height: 100%;
+}
+
+.page-new .composer-card {
+  position: relative;
+  padding: 18px;
+  box-shadow: inset 4px 0 0 var(--accent);
+}
+
+.page-new .composer-card::before {
+  content: "Decision brief";
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  color: var(--text-tertiary);
+  font: 0.66rem/1 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.page-new .composer-card textarea {
+  min-height: 88px;
+  max-height: 240px;
+  margin-top: 10px;
+  padding: 16px;
+  resize: none;
+  overflow-y: auto;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.15rem, 2vw, 1.65rem);
+  line-height: 1.32;
+}
+
+.page-new .composer-card textarea::placeholder {
+  color: var(--text-tertiary);
+}
+
+.page-new .composer-actions .ghost-button.square {
+  display: none;
+}
+
+.page-new .selection-card {
+  justify-content: space-between;
+  background: var(--text-primary);
+  color: #ffffff;
+}
+
+.page-new .selection-card .micro-label,
+.page-new .selection-card .selection-top strong {
+  color: #ffffff;
+}
+
+.page-new .selection-top > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.page-new .selection-top strong {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.page-new .selection-card .ghost-button {
+  color: var(--text-primary);
+  background: var(--accent);
+}
+
+.page-new .selected-avatar {
+  color: #ffffff;
+  border-color: #73736e;
+  background: #292929;
+}
+
+.page-new .selected-avatar.active {
+  color: var(--text-primary);
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.page-new .phase-header {
+  order: 2;
+  gap: 0;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+}
+
+.page-new .phase-block {
+  min-height: 0;
+  padding: 13px 16px;
+  border: 0;
+  border-right: 1px solid var(--border-strong);
+  background: transparent;
+  box-shadow: none;
+}
+
+.page-new .phase-block:last-child {
+  border-right: 0;
+}
+
+.page-new .phase-block.active {
+  background: var(--accent-soft);
+  box-shadow: inset 4px 0 0 var(--accent);
+}
+
+.page-new .phase-block h2 {
+  margin: 4px 0 0;
+  font-size: 1.15rem;
+}
+
+.page-new .phase-block p {
+  margin-top: 2px;
+  font-size: 0.78rem;
+}
+
+.page-new .phase-emphasis {
+  display: none;
+}
+
+.page-new .content-grid {
+  order: 3;
+  display: block;
+}
+
+.page-new .decision-floor {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.page-new .floor-header {
+  grid-column: 1 / -1;
+  align-items: center;
+  padding: 6px 2px 2px;
+  border: 0;
+  background: transparent;
+}
+
+.page-new .floor-header h2 {
+  font-size: 1.55rem;
+}
+
+.page-new .floor-header p {
+  font-size: 0.8rem;
+}
+
+.page-new .insight-bar,
+.page-new .featured-label,
+.page-new .record-rail {
+  display: none;
+}
+
+.board-empty {
+  grid-column: 1 / -1;
+  display: grid;
+  place-items: center;
+  min-height: 240px;
+  padding: 32px;
+  border: 1px dashed var(--border-strong);
+  background: var(--bg-card);
+  text-align: center;
+}
+
+.board-empty h3 {
+  margin: 8px 0 0;
+  font-size: 1.5rem;
+}
+
+.board-empty p {
+  margin: 4px 0 18px;
+  color: var(--text-secondary);
+}
+
+.page-new .featured-floor,
+.page-new .featured-card-wrap,
+.page-new .persona-grid--secondary {
+  display: contents;
+}
+
+.page-new .persona-card {
+  min-width: 0;
+  min-height: 304px;
+  gap: 12px;
+  padding: 15px;
+  background: var(--bg-elevated);
+  transition: transform 150ms ease-out, background-color 150ms ease-out;
+}
+
+.page-new .persona-card:hover {
+  transform: translateY(-2px);
+}
+
+.page-new .persona-card.speaker-active {
+  background: var(--debate-bg);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.page-new .persona-card__header h3 {
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 0.92rem;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+
+.page-new .persona-card__header p {
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+
+.persona-card__debate {
+  margin: 0 -4px;
+  padding: 12px;
+  border: 1px solid var(--debate-border);
+  background: var(--debate-bg);
+}
+
+.persona-card__debate p {
+  margin: 7px 0 0;
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+
+.page-new .persona-card__footer {
+  margin-top: auto;
+}
+
+@media (max-width: 1200px) {
+  .page-new .composer-layout {
+    grid-template-columns: minmax(0, 1fr) 240px;
+  }
+
+  .page-new .decision-floor {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .page-new {
+    padding: 12px;
+    gap: 12px;
+  }
+
+  .page-new .topbar {
+    padding: 14px;
+  }
+
+  .page-new .topbar-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .page-new .composer-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .page-new .selection-card {
+    min-height: 118px;
+  }
+
+  .page-new .phase-header {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .page-new .phase-block {
+    padding: 11px 12px;
+  }
+
+  .page-new .phase-block h2 {
+    font-size: 1rem;
+  }
+
+  .page-new .phase-block p {
+    display: none;
+  }
+
+  .page-new .decision-floor {
+    grid-template-columns: 1fr;
+  }
+
+  .page-new .floor-header {
+    flex-direction: row;
+    align-items: flex-end;
+  }
+
+  .page-new .persona-card {
+    min-height: auto;
   }
 }

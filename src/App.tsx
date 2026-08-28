@@ -215,7 +215,7 @@ function App() {
   const [loginError, setLoginError] = useState('')
   const [isSessionBooting, setIsSessionBooting] = useState(false)
   const [actionMessage, setActionMessage] = useState(
-    'Sign in, then start a new boardroom session from the left navigation.',
+    'Sign in to start a boardroom session.',
   )
 
   const timerRef = useRef<number | null>(null)
@@ -301,7 +301,7 @@ function App() {
     { key: '/', label: 'Query' },
   ]
   const topbarTitles: Record<PageMode, { kicker: string; title: string }> = {
-    new: { kicker: 'Decision Interface', title: 'Boardroom Session' },
+    new: { kicker: 'Executive Decision Room', title: 'AI Boardroom' },
     history: { kicker: 'Session Archive', title: 'Final Recommendation Record' },
     replays: { kicker: 'Replay Theatre', title: 'Debate Playback' },
     personas: { kicker: 'Board Design', title: 'Persona Library' },
@@ -387,7 +387,7 @@ function App() {
 
   function prepareNewSession() {
     if (selectedCount === 0) {
-      setActionMessage('Select at least one persona before provisioning a new session.')
+      setActionMessage('Select at least one executive before starting the session.')
       return
     }
 
@@ -406,14 +406,14 @@ function App() {
 
     const selectedIds = new Set(selectedPersonas.map((persona) => persona.id))
     setPersonas(resetPersonas(selectedIds))
-    setActionMessage('Provisioning a fresh boardroom and syncing the selected executive panel...')
+    setActionMessage('Getting the board ready…')
 
     queueTimeout(() => {
-      setActionMessage('Indexing attached files and building the opening response queue...')
+      setActionMessage('Reading the attached context…')
     }, 450)
 
     queueTimeout(() => {
-      setActionMessage('Session is live. Initial positions are now being requested from the board.')
+      setActionMessage('The session is live. Each executive is preparing a position.')
       setIsSessionBooting(false)
       startLiveSession()
     }, 1300)
@@ -447,7 +447,7 @@ function App() {
           ),
         )
         setActionMessage(
-          'All dummy responses have completed. Review files, share the session, or run it again.',
+          'The board has finished. Review the counsel, share the session, or run it again.',
         )
         return
       }
@@ -519,7 +519,7 @@ function App() {
 
   function startLiveSession() {
     if (selectedCount === 0) {
-      setActionMessage('Select at least one persona before starting the live demo.')
+      setActionMessage('Select at least one executive before starting the session.')
       return
     }
 
@@ -536,7 +536,7 @@ function App() {
     setStreamedDebates({})
     setIsStreaming(false)
     setStreamLabel('Initial positions streaming')
-    setActionMessage('Live dummy stream started. CFO will respond first, then GC.')
+    setActionMessage('Initial positions are arriving. The debate will begin automatically.')
     setPersonas(resetPersonas(selectedIds))
     startTimer()
 
@@ -599,11 +599,9 @@ function App() {
   }
 
   function handleClearSelection() {
-    setPersonas((current) =>
-      current.map((persona, index) => ({ ...persona, isSelected: index === 0 })),
-    )
+    setPersonas((current) => current.map((persona) => ({ ...persona, isSelected: false })))
     setSelectedSpeakerIndex(0)
-    setActionMessage('Selection reduced to a single lead persona.')
+    setActionMessage('Board cleared. Select at least one executive before starting the session.')
   }
 
   function handleRemoveFile(fileId: string) {
@@ -612,7 +610,7 @@ function App() {
       setSelectedFileId(nextFiles[0]?.id ?? null)
       return nextFiles
     })
-    setActionMessage('File removed from this local dummy session.')
+    setActionMessage('File removed from this session.')
   }
 
   async function handleCopyLink() {
@@ -671,7 +669,7 @@ function App() {
 
     setFiles((current) => [...current, nextFile])
     setSelectedFileId(nextFile.id)
-    setActionMessage('A new dummy context file was added and is ready to inspect.')
+    setActionMessage('New context was added and is ready to review.')
   }
 
   function openReportPage() {
@@ -689,7 +687,7 @@ function App() {
       setIsStreaming(false)
       setActiveSpeakerId(null)
       setStreamLabel('Session paused locally')
-      setActionMessage('Session stopped. Existing dummy content stays visible.')
+      setActionMessage('Session stopped. Everything received so far is still visible.')
       return
     }
 
@@ -705,7 +703,7 @@ function App() {
     ) {
       setIsAuthenticated(true)
       setLoginError('')
-      setActionMessage('Access granted. Start a new session to provision the boardroom.')
+      setActionMessage('Review the question, choose the board, and press Submit.')
       return
     }
 
@@ -743,7 +741,8 @@ function App() {
 
     if (id === 'new') {
       setPageMode('new')
-      prepareNewSession()
+      setViewMode('floor')
+      setActionMessage('Choose the board, refine the question, then start the session.')
     }
   }
 
@@ -769,7 +768,7 @@ function App() {
         onProfileClick={() => setActionMessage('Profile panel is mocked for this local demo.')}
       />
 
-      <main className="workspace" data-testid="boardroom-workspace">
+      <main className={`workspace page-${pageMode}`} data-testid="boardroom-workspace">
         <header className="topbar">
           <div className="topbar-copy">
             <span className="hero-kicker">{topbarMeta.kicker}</span>
@@ -795,7 +794,7 @@ function App() {
           <div className="topbar-actions">
             <button
               type="button"
-              className="ghost-button"
+              className="ghost-button autoscroll-button"
               onClick={() => setAutoScroll((current) => !current)}
             >
               <Settings2 size={16} />
@@ -803,7 +802,7 @@ function App() {
             </button>
             <button
               type="button"
-              className="ghost-button"
+              className="ghost-button logout-button"
               onClick={() => {
                 clearLiveTimers()
                 setIsSessionBooting(false)
@@ -815,7 +814,7 @@ function App() {
               <LogOut size={16} />
               Log out
             </button>
-            <button type="button" className="ghost-button" onClick={handleAbortOrRestart}>
+            <button type="button" className="ghost-button session-control-button" onClick={handleAbortOrRestart}>
               {sessionStatus === 'LIVE' ? <PauseCircle size={16} /> : <CirclePlay size={16} />}
               {sessionStatus === 'LIVE' ? 'Abort Session' : isSessionBooting ? 'Preparing...' : 'Run Again'}
             </button>
@@ -828,12 +827,12 @@ function App() {
 
         {pageMode === 'new' ? (
           <>
-            <section className="session-overview">
+            <section className="session-overview" aria-label="Board selection">
           <article className="overview-panel overview-panel--roster">
             <div className="overview-header">
               <div>
                 <span className="panel-kicker">Session Roster</span>
-                <h2>All agents in the room</h2>
+                <h2>Choose your board</h2>
               </div>
               <strong>{selectedCount} / {personas.length}</strong>
             </div>
@@ -905,11 +904,11 @@ function App() {
           ) : null}
             </section>
 
-            <section className="phase-header">
+            <section className="phase-header" aria-label="Session progress">
           <div className={`phase-block ${sessionPhase === 'initial' ? 'active' : ''}`}>
             <span className="panel-kicker">Phase 1 of 2</span>
             <h2>Initial Positions</h2>
-            <p>All selected personas are responding to your query.</p>
+            <p>Independent executive positions</p>
             <strong className="phase-emphasis">{selectedCount} active voices</strong>
           </div>
           <div
@@ -919,7 +918,7 @@ function App() {
           >
             <span className="panel-kicker">Phase 2</span>
             <h2>Debate</h2>
-            <p>CFO speaks first. GC follows next in the live demo queue.</p>
+            <p>Challenges and final counsel</p>
             <strong className="phase-emphasis">
               {upcomingSpeaker ? `${upcomingSpeaker.shortRole} queued next` : 'Final counsel archived'}
             </strong>
@@ -978,6 +977,17 @@ function App() {
               data-testid="boardroom-query"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
+              onInput={(event) => {
+                event.currentTarget.style.height = 'auto'
+                event.currentTarget.style.height = `${event.currentTarget.scrollHeight}px`
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.shiftKey && sessionStatus !== 'LIVE') {
+                  event.preventDefault()
+                  prepareNewSession()
+                }
+              }}
+              placeholder="Ask the board…"
               rows={3}
             />
 
@@ -1091,10 +1101,25 @@ function App() {
             <div className="floor-header">
               <div>
                 <span className="panel-kicker">The Floor</span>
-                <h2>Positions and tension</h2>
+                <h2>Board responses</h2>
               </div>
-              <p>Lead voice versus counterweight.</p>
+              <p>Independent positions, followed by debate.</p>
             </div>
+
+            {selectedCount === 0 ? (
+              <div className="board-empty" role="status">
+                <span className="panel-kicker">Board empty</span>
+                <h3>Choose at least one executive</h3>
+                <p>Your selected board will appear here.</p>
+                <button
+                  type="button"
+                  className="primary-button compact"
+                  onClick={() => setIsPersonaManagerOpen(true)}
+                >
+                  Choose executives
+                </button>
+              </div>
+            ) : null}
 
             {primaryFocus && focusRelation ? (
               <article className="insight-bar">
@@ -1124,20 +1149,36 @@ function App() {
               {primaryFocus ? (
                 <div className="featured-card-wrap">
                   <span className="featured-label">Lead Voice</span>
-                  <PersonaCard persona={primaryFocus} onRetry={handleRetry} />
+                  <PersonaCard
+                    persona={primaryFocus}
+                    debateText={streamedDebates[primaryFocus.id]}
+                    isDebating={isStreaming && activeSpeakerId === primaryFocus.id}
+                    onRetry={handleRetry}
+                  />
                 </div>
               ) : null}
               {preferredCounterpart ? (
                 <div className="featured-card-wrap">
                   <span className="featured-label">Counterweight</span>
-                  <PersonaCard persona={preferredCounterpart} onRetry={handleRetry} />
+                  <PersonaCard
+                    persona={preferredCounterpart}
+                    debateText={streamedDebates[preferredCounterpart.id]}
+                    isDebating={isStreaming && activeSpeakerId === preferredCounterpart.id}
+                    onRetry={handleRetry}
+                  />
                 </div>
               ) : null}
             </div>
 
             <div className="persona-grid persona-grid--secondary">
               {remainingFloorPersonas.map((persona) => (
-                <PersonaCard key={persona.id} persona={persona} onRetry={handleRetry} />
+                <PersonaCard
+                  key={persona.id}
+                  persona={persona}
+                  debateText={streamedDebates[persona.id]}
+                  isDebating={isStreaming && activeSpeakerId === persona.id}
+                  onRetry={handleRetry}
+                />
               ))}
             </div>
           </div>
