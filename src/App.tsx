@@ -83,7 +83,7 @@ function LoginScreen({
   const loginHighlights = ['Multi-agent review', 'Live debate record', 'Evidence-linked verdict']
 
   return (
-    <div className="login-shell">
+    <div className="login-shell" data-testid="auth-gate">
       <div className="login-panel">
         <div className="login-copy">
           <div className="login-crest" aria-hidden="true">
@@ -130,6 +130,9 @@ function LoginScreen({
               <div className="login-input">
                 <UserRound size={16} />
                 <input
+                  aria-label="Login ID"
+                  autoComplete="username"
+                  data-testid="login-id"
                   value={loginId}
                   onChange={(event) => onLoginIdChange(event.target.value)}
                   placeholder="Boardroom ID"
@@ -142,6 +145,9 @@ function LoginScreen({
               <div className="login-input">
                 <LockKeyhole size={16} />
                 <input
+                  aria-label="Password"
+                  autoComplete="current-password"
+                  data-testid="login-password"
                   type="password"
                   value={password}
                   onChange={(event) => onPasswordChange(event.target.value)}
@@ -150,9 +156,23 @@ function LoginScreen({
               </div>
             </label>
 
-            {errorMessage ? <p className="login-error">{errorMessage}</p> : null}
+            {errorMessage ? (
+              <p className="login-error" role="alert">
+                {errorMessage}
+              </p>
+            ) : null}
 
-            <button type="submit" className="primary-button login-submit">
+            <div className="demo-access" aria-label="Demo credentials">
+              <span className="micro-label">Demo access</span>
+              <code>{DEMO_CREDENTIALS.id}</code>
+              <code>{DEMO_CREDENTIALS.password}</code>
+            </div>
+
+            <button
+              type="submit"
+              className="primary-button login-submit"
+              data-testid="login-submit"
+            >
               Enter Boardroom
               <ArrowRight size={16} />
             </button>
@@ -749,13 +769,14 @@ function App() {
         onProfileClick={() => setActionMessage('Profile panel is mocked for this local demo.')}
       />
 
-      <main className="workspace">
+      <main className="workspace" data-testid="boardroom-workspace">
         <header className="topbar">
           <div className="topbar-copy">
             <span className="hero-kicker">{topbarMeta.kicker}</span>
             <div className="session-line">
               <h1>{topbarMeta.title}</h1>
               <span
+                aria-live="assertive"
                 className={`live-chip ${
                   sessionStatus === 'ABORTED'
                     ? 'aborted'
@@ -768,7 +789,7 @@ function App() {
               </span>
               <span className="timer">{formattedTimer}</span>
             </div>
-            <p className="action-message">{actionMessage}</p>
+            <p className="action-message" aria-live="polite">{actionMessage}</p>
           </div>
 
           <div className="topbar-actions">
@@ -952,7 +973,13 @@ function App() {
             <section className="composer-layout">
           <div className="composer-card">
             <span className="micro-label">Your Query</span>
-            <textarea value={query} onChange={(event) => setQuery(event.target.value)} rows={3} />
+            <textarea
+              aria-label="Boardroom query"
+              data-testid="boardroom-query"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              rows={3}
+            />
 
             <div className="composer-footer">
               <div className="pill-row">
@@ -1001,12 +1028,13 @@ function App() {
                 </button>
                 <button
                   type="button"
-                  className="primary-button"
-                  onClick={prepareNewSession}
+                  className={`primary-button${sessionStatus === 'LIVE' ? ' danger-button' : ''}`}
+                  onClick={sessionStatus === 'LIVE' ? handleAbortOrRestart : prepareNewSession}
                   disabled={isSessionBooting}
+                  data-testid="session-submit"
                 >
-                  <Send size={15} />
-                  {isSessionBooting ? 'Preparing' : 'Submit'}
+                  {sessionStatus === 'LIVE' ? <PauseCircle size={15} /> : <Send size={15} />}
+                  {sessionStatus === 'LIVE' ? 'Abort Session' : isSessionBooting ? 'Preparing' : 'Submit'}
                 </button>
               </div>
             </div>

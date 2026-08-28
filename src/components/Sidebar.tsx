@@ -18,7 +18,7 @@ type SidebarProps = {
 
 export function Sidebar({ navItems, activeId, onSelect, onProfileClick }: SidebarProps) {
   return (
-    <aside className="sidebar">
+    <aside className="sidebar" data-testid="primary-sidebar">
       <div className="brand">
         <div className="brand-mark">
           <span className="brand-mark__badge">
@@ -41,6 +41,7 @@ export function Sidebar({ navItems, activeId, onSelect, onProfileClick }: Sideba
               type="button"
               className={`nav-item${activeId === item.id ? ' active' : ''}`}
               onClick={() => onSelect(item.id)}
+              data-testid={`nav-${item.id}`}
             >
               <Icon size={16} />
               <span className="nav-copy">

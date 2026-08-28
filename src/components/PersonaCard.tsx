@@ -25,6 +25,7 @@ export function PersonaCard({ persona, onRetry }: PersonaCardProps) {
     <article
       className={`persona-card${persona.isActiveSpeaker ? ' speaker-active' : ''}`}
       style={{ '--persona-accent': persona.color } as CSSProperties}
+      data-testid={`persona-card-${persona.id}`}
     >
       <div className="persona-card__accent" />
       <header className="persona-card__header">
