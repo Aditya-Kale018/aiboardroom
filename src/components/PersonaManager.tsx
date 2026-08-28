@@ -1,5 +1,6 @@
 import { Check, X } from 'lucide-react'
 import type { Persona } from '../types'
+import { PersonaAvatar } from './PersonaAvatar'
 
 type PersonaManagerProps = {
   isOpen: boolean
@@ -46,7 +47,6 @@ export function PersonaManager({
 
         <div className="persona-manager-grid">
           {personas.map((persona) => {
-            const Icon = persona.icon
             return (
               <button
                 key={persona.id}
@@ -56,7 +56,7 @@ export function PersonaManager({
               >
                 <div className="persona-manager-top">
                   <div className="persona-card__avatar" style={{ borderColor: persona.color }}>
-                    <Icon size={15} />
+                    <PersonaAvatar persona={persona} />
                   </div>
                   {persona.isSelected ? <Check size={15} /> : null}
                 </div>

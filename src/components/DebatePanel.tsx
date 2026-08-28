@@ -1,5 +1,6 @@
-import { ArrowRight, CircleDot, Gauge, Mic } from 'lucide-react'
+import { ArrowRight, CircleDot, Gauge } from 'lucide-react'
 import type { Persona } from '../types'
+import { PersonaAvatar } from './PersonaAvatar'
 
 type DebatePanelProps = {
   activeSpeaker: Persona
@@ -20,9 +21,6 @@ export function DebatePanel({
   onPrevious,
   onNext,
 }: DebatePanelProps) {
-  const ActiveIcon = activeSpeaker.icon
-  const UpcomingIcon = upcomingSpeaker?.icon
-
   return (
     <section className="debate-panel">
       <div className="panel-header">
@@ -41,7 +39,7 @@ export function DebatePanel({
         <div>
           <span className="micro-label">Active Speaker</span>
           <div className="speaker-line">
-            <ActiveIcon size={16} />
+            <PersonaAvatar persona={activeSpeaker} className="speaker-avatar" />
             <strong>{activeSpeaker.shortRole}</strong>
           </div>
         </div>
@@ -68,7 +66,7 @@ export function DebatePanel({
           <div className="up-next">
             <span className="micro-label">Up Next</span>
             <div className="speaker-line">
-              {UpcomingIcon ? <UpcomingIcon size={16} /> : <Mic size={16} />}
+              <PersonaAvatar persona={upcomingSpeaker} className="speaker-avatar" />
               <strong>{upcomingSpeaker.shortRole}</strong>
               <ArrowRight size={14} />
             </div>

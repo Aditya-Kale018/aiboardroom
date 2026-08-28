@@ -2874,6 +2874,32 @@ textarea:focus-visible {
 
 /* Simplified boardroom ----------------------------------------------------- */
 
+.persona-avatar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  flex: 0 0 auto;
+}
+
+.persona-card__avatar,
+.agent-chip__avatar,
+.commander-avatar,
+.selected-avatar,
+.stack-avatar,
+.persona-library-card__avatar,
+.report-agent__avatar {
+  overflow: hidden;
+  padding: 0;
+}
+
+.speaker-avatar {
+  width: 26px;
+  height: 26px;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+}
+
 .app-shell {
   grid-template-columns: 224px minmax(0, 1fr);
 }
@@ -3109,6 +3135,12 @@ textarea:focus-visible {
   padding: 15px;
   background: var(--bg-elevated);
   transition: transform 150ms ease-out, background-color 150ms ease-out;
+}
+
+.page-new .persona-card__avatar {
+  width: 42px;
+  height: 42px;
+  border-color: var(--border-strong);
 }
 
 .page-new .persona-card:hover {

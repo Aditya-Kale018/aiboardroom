@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import { AlertTriangle, CheckCircle2, Circle, LoaderCircle, RefreshCcw } from 'lucide-react'
 import type { Persona } from '../types'
+import { PersonaAvatar } from './PersonaAvatar'
 
 type PersonaCardProps = {
   persona: Persona
@@ -19,7 +20,6 @@ const statusIcon = {
 }
 
 export function PersonaCard({ persona, debateText = '', isDebating = false, onRetry }: PersonaCardProps) {
-  const Icon = persona.icon
   const StatusIcon = statusIcon[persona.status]
   const isLoading = persona.status === 'Thinking' || persona.status === 'Waiting'
 
@@ -33,7 +33,7 @@ export function PersonaCard({ persona, debateText = '', isDebating = false, onRe
       <header className="persona-card__header">
         <div className="persona-card__identity">
           <div className="persona-card__avatar">
-            <Icon size={15} />
+            <PersonaAvatar persona={persona} />
           </div>
           <div>
             <h3>{persona.role}</h3>

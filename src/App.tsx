@@ -21,6 +21,7 @@ import { ShareModal } from './components/ShareModal'
 import { PersonaManager } from './components/PersonaManager'
 import { FilesPanel } from './components/FilesPanel'
 import { SessionReport } from './components/SessionReport'
+import { PersonaAvatar } from './components/PersonaAvatar'
 import {
   debateOrder,
   debateScripts,
@@ -292,7 +293,6 @@ function App() {
     (personaRelations[personaId]?.evidenceFileIds ?? [])
       .map((fileId) => files.find((file) => file.id === fileId))
       .filter((file): file is SessionFile => Boolean(file))
-  const CommanderIcon = currentCommander?.icon
   const commandHints = [
     { key: '1', label: 'Briefing' },
     { key: '2', label: 'Floor' },
@@ -839,7 +839,6 @@ function App() {
 
             <div className="agent-roster">
               {selectedPersonas.map((persona) => {
-                const Icon = persona.icon
                 const isCommander = currentCommander?.id === persona.id
                 return (
                   <button
@@ -857,7 +856,7 @@ function App() {
                     }
                   >
                     <span className="agent-chip__avatar">
-                      <Icon size={isCommander ? 18 : 15} />
+                      <PersonaAvatar persona={persona} />
                     </span>
                     <span className="agent-chip__meta">
                       <strong>{persona.shortRole}</strong>
@@ -878,7 +877,7 @@ function App() {
               <div className="commander-card">
                 <div className="commander-identity">
                   <span className="commander-avatar">
-                    {CommanderIcon ? <CommanderIcon size={26} /> : null}
+                    <PersonaAvatar persona={currentCommander} />
                   </span>
                   <div>
                     <h2>{currentCommander.role}</h2>
@@ -1070,7 +1069,6 @@ function App() {
 
             <div className="selected-avatar-row">
               {selectedPersonas.map((persona) => {
-                const Icon = persona.icon
                 return (
                   <button
                     key={persona.id}
@@ -1088,7 +1086,7 @@ function App() {
                       )
                     }
                   >
-                    <Icon size={14} />
+                    <PersonaAvatar persona={persona} />
                   </button>
                 )
               })}
@@ -1329,7 +1327,6 @@ function App() {
 
                 <div className="stack-list">
                   {debateQueue.map((persona, index) => {
-                    const Icon = persona.icon
                     const isActive = panelSpeaker?.id === persona.id
                     return (
                       <button
@@ -1340,7 +1337,7 @@ function App() {
                       >
                         <div className="stack-row__meta">
                           <span className="stack-avatar">
-                            <Icon size={16} />
+                            <PersonaAvatar persona={persona} />
                           </span>
                           <div>
                             <strong>{persona.role}</strong>
@@ -1428,7 +1425,6 @@ function App() {
 
             <div className="persona-library">
               {personas.map((persona) => {
-                const Icon = persona.icon
                 return (
                   <article
                     key={persona.id}
@@ -1438,7 +1434,7 @@ function App() {
                     <div className="persona-library-card__top">
                       <div className="persona-library-card__identity">
                         <span className="persona-library-card__avatar">
-                          <Icon size={18} />
+                          <PersonaAvatar persona={persona} />
                         </span>
                         <div>
                           <h3>{persona.role}</h3>
