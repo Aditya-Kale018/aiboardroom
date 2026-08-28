@@ -2879,8 +2879,8 @@ textarea:focus-visible {
   width: 100%;
   height: 100%;
   flex: 0 0 auto;
-  background-color: #121212;
-  background-image: url('/avatars/persona-sprite.png');
+  background-color: #f3f3f1;
+  background-image: url('/avatars/persona-sprite-light.png');
   background-repeat: no-repeat;
   background-size: 400% auto;
 }
@@ -3258,5 +3258,174 @@ textarea:focus-visible {
 
   .page-new .persona-card {
     min-height: auto;
+  }
+}
+
+/* Login story ------------------------------------------------------------- */
+
+.login-panel {
+  width: min(1120px, 100%);
+  grid-template-columns: minmax(0, 1fr) 400px;
+  align-items: stretch;
+}
+
+.login-copy {
+  min-height: 600px;
+  justify-content: flex-start;
+  gap: 58px;
+  padding: 32px;
+}
+
+.login-crest {
+  position: static;
+  align-self: flex-start;
+  flex: 0 0 auto;
+}
+
+.login-copy__content {
+  max-width: 650px;
+}
+
+.login-copy h1 {
+  max-width: 12ch;
+  margin-top: 14px;
+  font-size: clamp(3.1rem, 5.2vw, 5rem);
+  line-height: 0.93;
+  text-wrap: balance;
+}
+
+.login-copy__content > p:not(.login-roster) {
+  max-width: 53ch;
+  font-family: inherit;
+  font-size: 0.98rem;
+  line-height: 1.6;
+  letter-spacing: 0;
+}
+
+.login-steps {
+  margin: 28px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  list-style: none;
+}
+
+.login-step {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 12px;
+  padding: 15px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+}
+
+.login-step__number {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border-strong);
+  background: var(--accent);
+  color: #121212;
+  font: 700 0.7rem/1 "JetBrains Mono", "Courier New", monospace;
+}
+
+.login-step__copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.login-step__copy strong {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.login-step__copy span {
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+
+.login-copy p.login-roster {
+  max-width: none;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-tertiary);
+  font-family: "JetBrains Mono", "Courier New", monospace;
+  font-size: 0.64rem;
+  line-height: 1.7;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.login-card__header h2 {
+  margin: 2px 0 0;
+  font-size: clamp(2rem, 3vw, 2.65rem);
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+@media (max-width: 1200px) {
+  .login-panel {
+    grid-template-columns: 1fr;
+    width: min(760px, 100%);
+  }
+
+  .login-copy {
+    min-height: auto;
+    gap: 34px;
+  }
+
+  .login-copy__content {
+    max-width: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .login-shell {
+    padding: 12px;
+    place-items: start center;
+  }
+
+  .login-copy,
+  .login-card {
+    padding: 18px;
+  }
+
+  .login-copy {
+    gap: 26px;
+  }
+
+  .login-crest__rings {
+    width: 46px;
+    height: 46px;
+  }
+
+  .login-crest__core {
+    inset: 14px;
+  }
+
+  .login-copy h1 {
+    max-width: 11ch;
+    font-size: clamp(2.35rem, 11.5vw, 3.2rem);
+  }
+
+  .login-copy__content > p:not(.login-roster) {
+    font-size: 0.9rem;
+  }
+
+  .login-steps {
+    grid-template-columns: 1fr;
+    margin-top: 22px;
+  }
+
+  .login-copy p.login-roster {
+    font-size: 0.58rem;
   }
 }

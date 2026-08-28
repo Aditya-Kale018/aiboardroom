@@ -81,7 +81,18 @@ function LoginScreen({
   onPasswordChange,
   onSubmit,
 }: LoginScreenProps) {
-  const loginHighlights = ['Multi-agent review', 'Live debate record', 'Evidence-linked verdict']
+  const loginSteps = [
+    {
+      number: '01',
+      title: 'Independent review',
+      description: 'Eight specialist executives examine your brief from their own discipline.',
+    },
+    {
+      number: '02',
+      title: 'Board debate',
+      description: 'They challenge assumptions, compare evidence, and record a practical verdict.',
+    },
+  ]
 
   return (
     <div className="login-shell" data-testid="auth-gate">
@@ -100,29 +111,38 @@ function LoginScreen({
           </div>
 
           <div className="login-copy__content">
-            <span className="hero-kicker">Executive Access</span>
-            <h1>
-              <span className="login-title-prefix">Sign in to the</span>{' '}
-              <span className="login-title-mark">AI Boardroom</span>
-            </h1>
+            <span className="hero-kicker">Your executive decision room</span>
+            <h1>Eight perspectives. One clearer decision.</h1>
             <p>
-              A structured AI decision room for executive review, debate, and final recommendation.
+              Bring a proposal, question, or document. AI Boardroom turns it into a structured
+              executive review you can follow from first take to final counsel.
             </p>
 
-            <div className="login-highlights login-highlights--compact">
-              {loginHighlights.map((item) => (
-                <span key={item} className="login-highlight-chip">
-                  {item}
-                </span>
+            <ol className="login-steps" aria-label="How AI Boardroom works">
+              {loginSteps.map((step) => (
+                <li key={step.number} className="login-step">
+                  <span className="login-step__number" aria-hidden="true">
+                    {step.number}
+                  </span>
+                  <span className="login-step__copy">
+                    <strong>{step.title}</strong>
+                    <span>{step.description}</span>
+                  </span>
+                </li>
               ))}
-            </div>
+            </ol>
+
+            <p className="login-roster" aria-label="Boardroom specialists">
+              Technology · Finance · Legal · Marketing · Operations · Data · Security · People
+            </p>
           </div>
         </div>
 
         <div className="login-card">
           <div className="login-card__header">
-            <span className="panel-kicker">Welcome Back</span>
-            <p>Enter your boardroom credentials to continue.</p>
+            <span className="panel-kicker">Private session</span>
+            <h2>Take your seat.</h2>
+            <p>Enter the demo credentials below and bring your first decision to the table.</p>
           </div>
 
           <form className="login-form" onSubmit={onSubmit}>
