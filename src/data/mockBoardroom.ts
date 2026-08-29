@@ -1,3 +1,4 @@
+import type { Leaning } from '../types'
 import {
   BarChart3,
   BriefcaseBusiness,
@@ -12,6 +13,7 @@ import {
 } from 'lucide-react'
 import type {
   AccessLevel,
+  CurrentUser,
   Invitee,
   PermissionLevel,
   Persona,
@@ -24,6 +26,7 @@ export const mockPersonas: Persona[] = [
     id: 'cto',
     role: 'CTO',
     shortRole: 'CTO',
+    title: 'Chief Technology Officer',
     expertise: 'Architecture, integration, platform scale',
     color: '#56614c',
     icon: Building2,
@@ -34,11 +37,13 @@ export const mockPersonas: Persona[] = [
     timeLabel: 'Standby',
     debateStatus: 'Signal stabilizing',
     isSelected: true,
+    leaning: 'Conditional' as Leaning,
   },
   {
     id: 'cfo',
     role: 'CFO',
     shortRole: 'CFO',
+    title: 'Chief Financial Officer',
     expertise: 'Valuation, margins, capital efficiency',
     color: '#788263',
     icon: CandlestickChart,
@@ -48,11 +53,13 @@ export const mockPersonas: Persona[] = [
     counsel: 'Awaiting financial response.',
     timeLabel: 'Standby',
     isSelected: true,
+    leaning: 'Against' as Leaning,
   },
   {
     id: 'gc',
     role: 'General Counsel',
     shortRole: 'GC',
+    title: 'General Counsel',
     expertise: 'Liability, diligence, legal exposure',
     color: '#6a695c',
     icon: Scale,
@@ -62,11 +69,13 @@ export const mockPersonas: Persona[] = [
     counsel: 'Awaiting legal response.',
     timeLabel: 'Standby',
     isSelected: true,
+    leaning: 'Conditional' as Leaning,
   },
   {
     id: 'cmo',
     role: 'CMO',
     shortRole: 'CMO',
+    title: 'Chief Marketing Officer',
     expertise: 'Brand leverage, demand capture, positioning',
     color: '#8f876f',
     icon: Megaphone,
@@ -80,11 +89,13 @@ export const mockPersonas: Persona[] = [
     counsel: 'Proceed, but invest early in positioning and launch narrative.',
     timeLabel: '01:58',
     isSelected: true,
+    leaning: 'For' as Leaning,
   },
   {
     id: 'cos',
     role: 'Chief of Staff',
     shortRole: 'COS',
+    title: 'Chief of Staff',
     expertise: 'Execution risk, operating cadence, priorities',
     color: '#67604f',
     icon: BriefcaseBusiness,
@@ -98,11 +109,13 @@ export const mockPersonas: Persona[] = [
     counsel: 'Approve only with a tightly sequenced integration plan.',
     timeLabel: '02:31',
     isSelected: true,
+    leaning: 'Against' as Leaning,
   },
   {
     id: 'ds',
     role: 'Data Scientist',
     shortRole: 'DS',
+    title: 'Data Scientist',
     expertise: 'Model advantage, data moat, product defensibility',
     color: '#8d9481',
     icon: Database,
@@ -116,11 +129,13 @@ export const mockPersonas: Persona[] = [
     counsel: 'Approve, but protect data retention in the deal terms.',
     timeLabel: '02:05',
     isSelected: true,
+    leaning: 'For' as Leaning,
   },
   {
     id: 'sec',
     role: 'Security Officer',
     shortRole: 'SEC',
+    title: 'Security Officer',
     expertise: 'Security posture, compliance, risk containment',
     color: '#73675e',
     icon: ShieldCheck,
@@ -130,11 +145,13 @@ export const mockPersonas: Persona[] = [
     counsel: 'Hold for final review.',
     timeLabel: 'EST. 00:20',
     isSelected: true,
+    leaning: 'Conditional' as Leaning,
   },
   {
     id: 'people',
     role: 'People Lead',
     shortRole: 'HR',
+    title: 'People Lead',
     expertise: 'Org design, talent overlap, retention',
     color: '#97927d',
     icon: Users,
@@ -144,6 +161,7 @@ export const mockPersonas: Persona[] = [
     counsel: 'No final people counsel yet.',
     timeLabel: 'WAITING',
     isSelected: true,
+    leaning: 'Conditional' as Leaning,
   },
 ]
 
@@ -319,6 +337,60 @@ I support CFO's caution on valuation discipline and CTO's phased integration log
 My challenge is directed at speed: if we move too quickly, we lose leverage on indemnities and data commitments.
 
 Final counsel: proceed, but only with tighter diligence schedules, stronger reps, and a signed remediation appendix.`,
+  cto: `Technically this is a buy I can defend, but only in the sequence I am about to describe.
+
+I agree with CMO that the platform story is strong, and I share CFO's discomfort with paying today for value we can only capture after a staged merge.
+
+Identity and data pipelines have to move first; everything else waits behind them.
+
+Challenge to the room: who is releasing the engineers for this, and what are we willing to stop doing to free them?
+
+Final counsel: proceed only with a phased technical integration plan and a named integration lead.`,
+  cmo: `I remain the most positive voice in this room, and I want to be precise about why.
+
+CFO is right that the multiple is uncomfortable, but the brand and category position we are buying is not something we can build organically inside two years.
+
+DS and I are aligned: the data moat is the story, and the story is what the market will price.
+
+Challenge to the room: if we pass, what is our credible answer when a competitor announces this instead?
+
+Final counsel: proceed, and fund the positioning and launch narrative from day one rather than after close.`,
+  cos: `My concern has not moved, and the debate so far has reinforced it.
+
+CTO just described a staged migration that needs a dedicated team. People Lead has flagged leadership overlap. Both land on the same constraint: bandwidth we do not currently have.
+
+I do not disagree with CMO on strategy. I disagree that we can absorb this alongside the bets already in flight.
+
+Challenge to the room: name the initiative we are willing to pause to make room for this one.
+
+Final counsel: approve only with a tightly sequenced integration plan and something explicitly taken off the roadmap.`,
+  ds: `From a product and data standpoint the upside here is real, and I want that on the record clearly.
+
+The proprietary dataset outperforms our current benchmarks, and the switching costs are genuine, which supports the retention assumptions CFO is skeptical of.
+
+Where I align with General Counsel: none of that value survives if data-handling and retention rights are loosely drafted.
+
+Challenge to the room: are we buying the models, or the data rights underneath them? The price only makes sense if it is both.
+
+Final counsel: approve, but protect data retention and model ownership explicitly in the deal terms.`,
+  sec: `Security is not the blocker here, and I want to separate my position from the harder objections.
+
+Nothing critical surfaced in review, and access controls look mature enough for the staged integration CTO described.
+
+That said, the vendor chain needs one more pass, and data residency has to be closed before signing rather than after.
+
+Challenge to the room: are we prepared to hold the close date if the vendor review comes back untidy?
+
+Final counsel: proceed with a security close-plan and explicit remediation checkpoints written into the agreement.`,
+  people: `The people risk here is manageable, but only if we stop treating it as a post-close problem.
+
+Chief of Staff is right about bandwidth, and the overlap is sharpest exactly where CTO needs senior engineering attention.
+
+Key specialist talent is concentrated in a few leaders; lose two of them and the integration plan the board is debating stops being executable.
+
+Challenge to the room: who owns retention conversations, and do they begin before or after the announcement?
+
+Final counsel: proceed with named retention packages and a 90-day org design plan tied to integration milestones.`,
 }
 
 export const debateOrder = ['cfo', 'gc', 'cto', 'cmo', 'cos', 'ds', 'sec', 'people']
@@ -411,4 +483,73 @@ export const sidebarNav = [
   { id: 'replays', label: 'Replays', description: 'Scrub the current recommendation record', icon: Database, active: false },
   { id: 'personas', label: 'Personas', description: 'Select and compare the board', icon: Users, active: false },
   { id: 'settings', label: 'Settings', description: 'Workspace behavior and view controls', icon: BriefcaseBusiness, active: false },
+]
+
+export const currentUser: CurrentUser = {
+  name: 'Alex Davis',
+  initials: 'AD',
+  title: 'Board Admin',
+  email: 'admin@aiboardroom.local',
+  organization: 'AvlokAI',
+  memberSince: 'March 2024',
+  focusAreas: ['Corporate development', 'Capital allocation', 'Executive governance'],
+}
+
+/** Short, role-specific lines cycled while an agent is still forming its position. */
+export const thinkingSteps: Record<string, string[]> = {
+  cfo: [
+    'Pulling the revenue multiple against peer median',
+    'Modelling CAC payback under the new plan',
+    'Stress-testing the path to profitability',
+    'Comparing the ask to our last three deals',
+  ],
+  gc: [
+    'Reading the diligence appendix',
+    'Checking IP ownership and assignment history',
+    'Mapping commercial exposure before close',
+    'Drafting the indemnity position',
+  ],
+  cto: [
+    'Diffing their architecture against our stack',
+    'Tracing identity and data pipeline overlap',
+    'Sizing the migration in engineer-weeks',
+    'Sequencing what has to move first',
+  ],
+  cmo: [
+    'Sizing the category and share of voice',
+    'Testing the positioning against our narrative',
+    'Reviewing enterprise reach and brand fit',
+    'Sketching the launch story',
+  ],
+  cos: [
+    'Counting concurrent bets already in flight',
+    'Checking leadership bandwidth against the plan',
+    'Estimating change-management load',
+    'Looking for what we would have to pause',
+  ],
+  ds: [
+    'Benchmarking their models against ours',
+    'Assessing the proprietary data advantage',
+    'Measuring switching costs and retention',
+    'Checking data rights in the term sheet',
+  ],
+  sec: [
+    'Running the vendor chain review',
+    'Checking data residency commitments',
+    'Reviewing access control maturity',
+    'Listing remediation checkpoints',
+  ],
+  people: [
+    'Mapping org overlap across both teams',
+    'Identifying concentrated specialist talent',
+    'Costing retention packages',
+    'Drafting the 90-day org design',
+  ],
+}
+
+export const genericThinkingSteps = [
+  'Reading the session context',
+  'Reviewing the attached files',
+  'Weighing the trade-offs',
+  'Forming a position',
 ]

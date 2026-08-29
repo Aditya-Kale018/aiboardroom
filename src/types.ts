@@ -1,5 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
 
+export type Leaning = 'For' | 'Against' | 'Conditional'
+
 export type PersonaStatus =
   | 'Waiting'
   | 'Thinking'
@@ -15,6 +17,8 @@ export type Persona = {
   id: string
   role: string
   shortRole: string
+  /** Full spelled-out job title, e.g. "Chief Financial Officer". */
+  title?: string
   expertise: string
   color: string
   icon: LucideIcon
@@ -27,6 +31,7 @@ export type Persona = {
   isSelected: boolean
   isActiveSpeaker?: boolean
   hasRetry?: boolean
+  leaning?: Leaning
 }
 
 export type SessionFile = {
@@ -51,4 +56,21 @@ export type PersonaRelation = {
   challenges?: string[]
   evidenceFileIds?: string[]
   confidence: 'High' | 'Medium' | 'Low'
+}
+
+export type CurrentUser = {
+  name: string
+  initials: string
+  title: string
+  email: string
+  organization: string
+  memberSince: string
+  focusAreas: string[]
+}
+
+export type SessionLogEntry = {
+  id: string
+  title: string
+  startedAt: string
+  participantCount: number
 }
