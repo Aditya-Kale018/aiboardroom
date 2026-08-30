@@ -1,9 +1,12 @@
 import type { CSSProperties } from 'react'
 import { AlertTriangle, CheckCircle2, Circle, LoaderCircle, RefreshCcw } from 'lucide-react'
 import type { Persona } from '../types'
+import { PersonaAvatar } from './PersonaAvatar'
 
 type PersonaCardProps = {
   persona: Persona
+  debateText?: string
+  isDebating?: boolean
   onRetry: (personaId: string) => void
 }
 
@@ -16,8 +19,7 @@ const statusIcon = {
   Complete: CheckCircle2,
 }
 
-export function PersonaCard({ persona, onRetry }: PersonaCardProps) {
-  const Icon = persona.icon
+export function PersonaCard({ persona, debateText = '', isDebating = false, onRetry }: PersonaCardProps) {
   const StatusIcon = statusIcon[persona.status]
   const isLoading = persona.status === 'Thinking' || persona.status === 'Waiting'
 
@@ -25,12 +27,13 @@ export function PersonaCard({ persona, onRetry }: PersonaCardProps) {
     <article
       className={`persona-card${persona.isActiveSpeaker ? ' speaker-active' : ''}`}
       style={{ '--persona-accent': persona.color } as CSSProperties}
+      data-testid={`persona-card-${persona.id}`}
     >
       <div className="persona-card__accent" />
       <header className="persona-card__header">
         <div className="persona-card__identity">
           <div className="persona-card__avatar">
-            <Icon size={15} />
+            <PersonaAvatar persona={persona} />
           </div>
           <div>
             <h3>{persona.role}</h3>
@@ -83,6 +86,16 @@ export function PersonaCard({ persona, onRetry }: PersonaCardProps) {
           <p>{persona.counsel}</p>
         )}
       </div>
+
+      {debateText || isDebating ? (
+        <div className="persona-card__debate" aria-live="polite">
+          <span className="micro-label">Rebuttal</span>
+          <p>
+            {debateText}
+            {isDebating ? <span className="streaming-caret" aria-hidden="true" /> : null}
+          </p>
+        </div>
+      ) : null}
 
       <footer className="persona-card__footer">
         <span>{persona.timeLabel}</span>

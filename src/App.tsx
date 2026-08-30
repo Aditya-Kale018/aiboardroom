@@ -1,36 +1,27 @@
-import { startTransition, type CSSProperties, type FormEvent } from 'react'
+import type { CSSProperties, FormEvent } from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowRight,
-  ChevronRight,
-  CircleCheck,
+  ChevronDown,
   CirclePlay,
-  Eye,
-  EyeOff,
-  FileText,
   Files,
-  Flag,
-  Lightbulb,
   LockKeyhole,
   LogOut,
-  Minus,
-  MoreHorizontal,
   PauseCircle,
   Plus,
+  Send,
   Settings2,
   Share2,
-  Sparkles,
-  ThumbsDown,
-  ThumbsUp,
   UserRound,
 } from 'lucide-react'
 import { Sidebar } from './components/Sidebar'
+import { PersonaCard } from './components/PersonaCard'
 import { DebatePanel } from './components/DebatePanel'
 import { ShareModal } from './components/ShareModal'
 import { PersonaManager } from './components/PersonaManager'
 import { FilesPanel } from './components/FilesPanel'
 import { SessionReport } from './components/SessionReport'
-import { NewSessionModal } from './components/NewSessionModal'
+import { PersonaAvatar } from './components/PersonaAvatar'
 import { UserPage } from './components/UserPage'
 import {
   currentUser,
@@ -39,7 +30,6 @@ import {
   defaultAccessLevel,
   defaultPermissionLevel,
   defaultQuery,
-  genericThinkingSteps,
   initialResponseOrder,
   mockFiles,
   mockInvitees,
@@ -48,13 +38,12 @@ import {
   personaResponseContent,
   sessionVerdict,
   shareLink,
-  thinkingSteps,
+  sidebarNav,
 } from './data/mockBoardroom'
 import type {
   AccessLevel,
   CurrentUser,
   Invitee,
-  Leaning,
   PermissionLevel,
   Persona,
   SessionFile,
@@ -63,14 +52,12 @@ import type {
 
 type SessionStatus = 'LIVE' | 'ABORTED' | 'COMPLETE' | 'READY'
 type SessionPhase = 'initial' | 'debate' | 'complete'
-type PageMode = 'current' | 'history' | 'replays' | 'settings' | 'profile'
-
+type ViewMode = 'briefing' | 'floor' | 'record'
+type PageMode = 'new' | 'history' | 'replays' | 'personas' | 'settings' | 'profile'
 const DEMO_CREDENTIALS = {
   id: 'admin@aiboardroom.local',
   password: 'Boardroom2026',
 }
-
-const INITIAL_SESSION_TITLE = 'Should we acquire NovaMetric for $120M?'
 
 function resetPersonas(selectedIds: Set<string>): Persona[] {
   return mockPersonas.map((persona) => ({
@@ -85,61 +72,6 @@ function resetPersonas(selectedIds: Set<string>): Persona[] {
     debateStatus: 'Listening for board signals',
     hasRetry: false,
   }))
-}
-
-function normalizeTopic(topic: string) {
-  return topic.replace(/\s+/g, ' ').trim()
-}
-
-function formatLeaning(leaning?: Leaning) {
-  if (leaning === 'For') {
-    return 'Support'
-  }
-
-  if (leaning === 'Against') {
-    return 'Oppose'
-  }
-
-  return 'Conditional'
-}
-
-/** Spelled-out job title, falling back so it never just repeats the short code. */
-function personaTitle(persona: Persona) {
-  if (persona.title) {
-    return persona.title
-  }
-
-  return persona.role === persona.shortRole ? persona.expertise : persona.role
-}
-
-function leaningTone(leaning?: Leaning) {
-  if (leaning === 'For') {
-    return 'support'
-  }
-
-  if (leaning === 'Against') {
-    return 'oppose'
-  }
-
-  return 'conditional'
-}
-
-/** Derives the small uppercase eyebrow above the session title from the topic itself. */
-function deriveKicker(title: string) {
-  const cleaned = normalizeTopic(title).replace(/[?!.]+$/, '')
-  const stopWords = new Set([
-    'should', 'we', 'the', 'a', 'an', 'is', 'are', 'do', 'does', 'can', 'could',
-    'would', 'will', 'to', 'for', 'of', 'and', 'or', 'our', 'us', 'it', 'this',
-    'that', 'in', 'on', 'at', 'by', 'with', 'be', 'how', 'what', 'why', 'when',
-  ])
-
-  const words = cleaned
-    .split(' ')
-    .filter((word) => word.length > 2 && !stopWords.has(word.toLowerCase()))
-    .filter((word) => !/^[$\d]/.test(word))
-    .slice(0, 2)
-
-  return words.length > 0 ? `${words.join(' ')} Decision` : 'Session Decision'
 }
 
 type LoginScreenProps = {
@@ -159,11 +91,21 @@ function LoginScreen({
   onPasswordChange,
   onSubmit,
 }: LoginScreenProps) {
-  const [isPasswordVisible, setIsPasswordVisible] = useState(false)
-  const loginHighlights = ['Multi-agent review', 'Live debate record', 'Evidence-linked verdict']
+  const loginSteps = [
+    {
+      number: '01',
+      title: 'Independent review',
+      description: 'Eight specialist executives examine your brief from their own discipline.',
+    },
+    {
+      number: '02',
+      title: 'Board debate',
+      description: 'They challenge assumptions, compare evidence, and record a practical verdict.',
+    },
+  ]
 
   return (
-    <div className="login-shell">
+    <div className="login-shell" data-testid="auth-gate">
       <div className="login-panel">
         <div className="login-copy">
           <div className="login-crest" aria-hidden="true">
@@ -179,29 +121,38 @@ function LoginScreen({
           </div>
 
           <div className="login-copy__content">
-            <span className="hero-kicker">Executive Access</span>
-            <h1>
-              <span className="login-title-prefix">Sign in to the</span>{' '}
-              <span className="login-title-mark">AI Boardroom</span>
-            </h1>
+            <span className="hero-kicker">Your executive decision room</span>
+            <h1>Eight perspectives. One clearer decision.</h1>
             <p>
-              A structured AI decision room for executive review, debate, and final recommendation.
+              Bring a proposal, question, or document. AI Boardroom turns it into a structured
+              executive review you can follow from first take to final counsel.
             </p>
 
-            <div className="login-highlights login-highlights--compact">
-              {loginHighlights.map((item) => (
-                <span key={item} className="login-highlight-chip">
-                  {item}
-                </span>
+            <ol className="login-steps" aria-label="How AI Boardroom works">
+              {loginSteps.map((step) => (
+                <li key={step.number} className="login-step">
+                  <span className="login-step__number" aria-hidden="true">
+                    {step.number}
+                  </span>
+                  <span className="login-step__copy">
+                    <strong>{step.title}</strong>
+                    <span>{step.description}</span>
+                  </span>
+                </li>
               ))}
-            </div>
+            </ol>
+
+            <p className="login-roster" aria-label="Boardroom specialists">
+              Technology · Finance · Legal · Marketing · Operations · Data · Security · People
+            </p>
           </div>
         </div>
 
         <div className="login-card">
           <div className="login-card__header">
-            <span className="panel-kicker">Welcome Back</span>
-            <p>Enter your boardroom credentials to continue.</p>
+            <span className="panel-kicker">Private session</span>
+            <h2>Take your seat.</h2>
+            <p>Enter the demo credentials below and bring your first decision to the table.</p>
           </div>
 
           <form className="login-form" onSubmit={onSubmit}>
@@ -210,6 +161,9 @@ function LoginScreen({
               <div className="login-input">
                 <UserRound size={16} />
                 <input
+                  aria-label="Login ID"
+                  autoComplete="username"
+                  data-testid="login-id"
                   value={loginId}
                   onChange={(event) => onLoginIdChange(event.target.value)}
                   placeholder="Boardroom ID"
@@ -222,26 +176,34 @@ function LoginScreen({
               <div className="login-input">
                 <LockKeyhole size={16} />
                 <input
-                  type={isPasswordVisible ? 'text' : 'password'}
+                  aria-label="Password"
+                  autoComplete="current-password"
+                  data-testid="login-password"
+                  type="password"
                   value={password}
                   onChange={(event) => onPasswordChange(event.target.value)}
                   placeholder="Password"
                 />
-                <button
-                  type="button"
-                  className="login-input__reveal"
-                  aria-label={isPasswordVisible ? 'Hide password' : 'Show password'}
-                  aria-pressed={isPasswordVisible}
-                  onClick={() => setIsPasswordVisible((current) => !current)}
-                >
-                  {isPasswordVisible ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
               </div>
             </label>
 
-            {errorMessage ? <p className="login-error">{errorMessage}</p> : null}
+            {errorMessage ? (
+              <p className="login-error" role="alert">
+                {errorMessage}
+              </p>
+            ) : null}
 
-            <button type="submit" className="primary-button login-submit">
+            <div className="demo-access" aria-label="Demo credentials">
+              <span className="micro-label">Demo access</span>
+              <code>{DEMO_CREDENTIALS.id}</code>
+              <code>{DEMO_CREDENTIALS.password}</code>
+            </div>
+
+            <button
+              type="submit"
+              className="primary-button login-submit"
+              data-testid="login-submit"
+            >
               Enter Boardroom
               <ArrowRight size={16} />
             </button>
@@ -258,11 +220,8 @@ function App() {
   const [isShareOpen, setIsShareOpen] = useState(false)
   const [isPersonaManagerOpen, setIsPersonaManagerOpen] = useState(false)
   const [isFilesOpen, setIsFilesOpen] = useState(false)
-  const [isNewSessionOpen, setIsNewSessionOpen] = useState(false)
   const [selectedFileId, setSelectedFileId] = useState<string | null>(mockFiles[0]?.id ?? null)
-  const [selectedPersonaId, setSelectedPersonaId] = useState<string | null>(mockPersonas[0]?.id ?? null)
   const [query, setQuery] = useState(defaultQuery)
-  const [sessionTitle, setSessionTitle] = useState(INITIAL_SESSION_TITLE)
   const [sessionStatus, setSessionStatus] = useState<SessionStatus>('READY')
   const [sessionPhase, setSessionPhase] = useState<SessionPhase>('initial')
   const [timerSeconds, setTimerSeconds] = useState(0)
@@ -272,16 +231,15 @@ function App() {
   const [invitees, setInvitees] = useState<Invitee[]>(mockInvitees)
   const [inviteDraft, setInviteDraft] = useState('')
   const [copied, setCopied] = useState(false)
-  const [activeNavId, setActiveNavId] = useState<'current' | 'history' | 'settings' | 'profile'>(
-    'current',
-  )
+  const [activeNavId, setActiveNavId] = useState('new')
   const [selectedSpeakerIndex, setSelectedSpeakerIndex] = useState(0)
   const [activeSpeakerId, setActiveSpeakerId] = useState<string | null>(null)
   const [streamedDebates, setStreamedDebates] = useState<Record<string, string>>({})
   const [isStreaming, setIsStreaming] = useState(false)
   const [streamLabel, setStreamLabel] = useState('Awaiting debate phase')
   const [autoScroll, setAutoScroll] = useState(true)
-  const [pageMode, setPageMode] = useState<PageMode>('current')
+  const [viewMode, setViewMode] = useState<ViewMode>('floor')
+  const [pageMode, setPageMode] = useState<PageMode>('new')
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const [loginId, setLoginId] = useState('')
   const [loginPassword, setLoginPassword] = useState('')
@@ -289,28 +247,16 @@ function App() {
   const [isSessionBooting, setIsSessionBooting] = useState(false)
   const [user, setUser] = useState<CurrentUser>(currentUser)
   const [sessionHistory, setSessionHistory] = useState<SessionLogEntry[]>([])
-  const [thinkingTick, setThinkingTick] = useState(0)
-  const [newSessionDraft, setNewSessionDraft] = useState('')
-  const [isOverflowOpen, setIsOverflowOpen] = useState(false)
   const [actionMessage, setActionMessage] = useState(
-    'Sign in, then start a new boardroom session from the left navigation.',
+    'Sign in to start a boardroom session.',
   )
 
   const timerRef = useRef<number | null>(null)
   const timeoutRefs = useRef<number[]>([])
-  const overflowRef = useRef<HTMLDivElement | null>(null)
 
   const selectedPersonas = useMemo(
     () => personas.filter((persona) => persona.isSelected),
     [personas],
-  )
-
-  const orderedSelectedPersonas = useMemo(
-    () =>
-      initialResponseOrder
-        .map((id) => selectedPersonas.find((persona) => persona.id === id))
-        .filter((persona): persona is Persona => Boolean(persona)),
-    [selectedPersonas],
   )
 
   const debateQueue = useMemo(
@@ -321,19 +267,17 @@ function App() {
     [selectedPersonas],
   )
 
-  const respondedPersonas = useMemo(
-    () =>
-      selectedPersonas.filter((persona) =>
-        ['Responded', 'Debating', 'Complete'].includes(persona.status),
-      ),
-    [selectedPersonas],
-  )
-
   const panelSpeaker = debateQueue[selectedSpeakerIndex] ?? debateQueue[0] ?? null
   const upcomingSpeaker = activeSpeakerId
     ? debateQueue[debateQueue.findIndex((persona) => persona.id === activeSpeakerId) + 1]
     : debateQueue[0]
   const activeDebateText = panelSpeaker ? streamedDebates[panelSpeaker.id] ?? '' : ''
+  const orderedSelectedPersonas = initialResponseOrder
+    .map((id) => selectedPersonas.find((persona) => persona.id === id))
+    .filter((persona): persona is Persona => Boolean(persona))
+  const respondedPersonas = selectedPersonas.filter(
+    (persona) => !['Thinking', 'Waiting'].includes(persona.status),
+  )
   const currentCommander =
     (activeSpeakerId
       ? selectedPersonas.find((persona) => persona.id === activeSpeakerId)
@@ -344,17 +288,31 @@ function App() {
     panelSpeaker ??
     selectedPersonas[0] ??
     null
-
-  const fallbackPersonaId =
-    activeSpeakerId ?? currentCommander?.id ?? orderedSelectedPersonas[0]?.id ?? null
-
-  const selectedPersona =
-    selectedPersonas.find((persona) => persona.id === selectedPersonaId) ??
-    selectedPersonas.find((persona) => persona.id === fallbackPersonaId) ??
+  const primaryFocus =
+    currentCommander ??
+    respondedPersonas[0] ??
+    selectedPersonas[0] ??
     null
+  const preferredCounterpart =
+    (primaryFocus?.id !== 'gc'
+      ? selectedPersonas.find((persona) => persona.id === 'gc')
+      : selectedPersonas.find((persona) => persona.id === 'cfo')) ??
+    respondedPersonas.find((persona) => persona.id !== primaryFocus?.id) ??
+    selectedPersonas.find((persona) => persona.id !== primaryFocus?.id) ??
+    null
+  const remainingFloorPersonas = selectedPersonas.filter(
+    (persona) => persona.id !== primaryFocus?.id && persona.id !== preferredCounterpart?.id,
+  )
 
   const selectedCount = selectedPersonas.length
-  const respondedCount = respondedPersonas.length
+  const respondedCount = personas.filter((persona) =>
+    ['Responded', 'Debating', 'Complete'].includes(persona.status),
+  ).length
+  const supportCount = respondedPersonas.filter((persona) => persona.leaning === 'For').length
+  const conditionalCount = respondedPersonas.filter(
+    (persona) => persona.leaning === 'Conditional',
+  ).length
+  const opposeCount = respondedPersonas.filter((persona) => persona.leaning === 'Against').length
   const formattedTimer = new Date(timerSeconds * 1000).toISOString().slice(14, 19)
   const decisionTemperature =
     sessionPhase === 'complete'
@@ -364,109 +322,43 @@ function App() {
         : respondedCount > Math.max(2, Math.floor(selectedCount / 2))
           ? 'Building Consensus'
           : 'Forming Positions'
-
-  const supportCount = respondedPersonas.filter((persona) => persona.leaning === 'For').length
-  const conditionalCount = respondedPersonas.filter(
-    (persona) => persona.leaning === 'Conditional',
-  ).length
-  const opposeCount = respondedPersonas.filter((persona) => persona.leaning === 'Against').length
-
-  const focusEvidence = selectedPersona
-    ? (personaRelations[selectedPersona.id]?.evidenceFileIds ?? [])
-        .map((fileId) => files.find((file) => file.id === fileId))
-        .filter((file): file is SessionFile => Boolean(file))
-    : []
-
-  const keyThemes = respondedPersonas
-    .flatMap((persona) => persona.reasons.slice(0, 1))
-    .slice(0, 3)
-
-  const sessionSummary =
-    pageMode === 'current'
-      ? `${respondedCount} of ${selectedCount} participants responded. ${decisionTemperature}.`
-      : actionMessage
-
-  const sessionKicker = deriveKicker(sessionTitle)
-
-  const isPersonaPending =
-    selectedPersona?.status === 'Thinking' || selectedPersona?.status === 'Waiting'
-
-  const hasPendingPersona = selectedPersonas.some(
-    (persona) => persona.status === 'Thinking' || persona.status === 'Waiting',
-  )
-
-  /** Rotating, role-specific line shown while an agent is still forming its position. */
-  function thinkingLine(persona: Persona) {
-    const steps = thinkingSteps[persona.id] ?? genericThinkingSteps
-    const offset = orderedSelectedPersonas.findIndex((item) => item.id === persona.id)
-    return steps[(thinkingTick + Math.max(offset, 0)) % steps.length]
+  const focusRelation = primaryFocus ? personaRelations[primaryFocus.id] : null
+  const evidenceFiles = (focusRelation?.evidenceFileIds ?? [])
+    .map((fileId) => files.find((file) => file.id === fileId))
+    .filter((file): file is SessionFile => Boolean(file))
+  const getEvidenceForPersona = (personaId: string) =>
+    (personaRelations[personaId]?.evidenceFileIds ?? [])
+      .map((fileId) => files.find((file) => file.id === fileId))
+      .filter((file): file is SessionFile => Boolean(file))
+  const commandHints = [
+    { key: '1', label: 'Briefing' },
+    { key: '2', label: 'Floor' },
+    { key: '3', label: 'Record' },
+    { key: '[ ]', label: 'Speaker' },
+    { key: '/', label: 'Query' },
+  ]
+  const topbarTitles: Record<PageMode, { kicker: string; title: string }> = {
+    new: { kicker: 'Executive Decision Room', title: 'AI Boardroom' },
+    history: { kicker: 'Session Archive', title: 'Final Recommendation Record' },
+    replays: { kicker: 'Replay Theatre', title: 'Debate Playback' },
+    personas: { kicker: 'Board Design', title: 'Persona Library' },
+    settings: { kicker: 'Workspace Controls', title: 'Session Settings' },
+    profile: { kicker: 'Member Workspace', title: 'Your Boardroom Profile' },
   }
-
-  const tallies = [
-    { id: 'support', label: 'Support', count: supportCount, icon: ThumbsUp },
-    { id: 'conditional', label: 'Conditional', count: conditionalCount, icon: Minus },
-    { id: 'oppose', label: 'Oppose', count: opposeCount, icon: ThumbsDown },
-  ] as const
-
-  const navItems = [
-    {
-      id: 'current',
-      label: 'Current Session',
-      description: sessionTitle,
-      icon: CirclePlay,
-    },
-    {
-      id: 'history',
-      label: 'Session Report',
-      description: 'Recommendation and evidence',
-      icon: FileText,
-    },
-    {
-      id: 'settings',
-      label: 'Settings',
-      description: 'Sharing, files, and controls',
-      icon: Settings2,
-    },
-  ] as const
+  const topbarMeta = topbarTitles[pageMode]
 
   useEffect(() => {
     document.documentElement.dataset.theme = 'light'
   }, [])
 
   useEffect(() => {
-    if (!hasPendingPersona) {
-      return
-    }
-
-    const intervalId = window.setInterval(() => {
-      setThinkingTick((current) => current + 1)
-    }, 1500)
-
-    return () => window.clearInterval(intervalId)
-  }, [hasPendingPersona])
-
-  useEffect(() => {
     return () => {
       if (timerRef.current) {
         window.clearInterval(timerRef.current)
       }
-
       timeoutRefs.current.forEach((id) => window.clearTimeout(id))
     }
   }, [])
-
-  useEffect(() => {
-    if (!selectedPersonas.length) {
-      setSelectedPersonaId(null)
-      return
-    }
-
-    if (selectedPersonaId && selectedPersonas.some((persona) => persona.id === selectedPersonaId)) {
-      return
-    }
-
-    setSelectedPersonaId(fallbackPersonaId)
-  }, [fallbackPersonaId, selectedPersonaId, selectedPersonas])
 
   useEffect(() => {
     if (!activeSpeakerId) {
@@ -476,55 +368,30 @@ function App() {
     const liveIndex = debateQueue.findIndex((persona) => persona.id === activeSpeakerId)
     if (liveIndex >= 0) {
       setSelectedSpeakerIndex(liveIndex)
-      setSelectedPersonaId(activeSpeakerId)
     }
   }, [activeSpeakerId, debateQueue])
 
   useEffect(() => {
-    if (!isOverflowOpen) {
-      return
-    }
-
-    function handlePointerDown(event: MouseEvent) {
-      if (!overflowRef.current?.contains(event.target as Node)) {
-        setIsOverflowOpen(false)
-      }
-    }
-
-    window.addEventListener('mousedown', handlePointerDown)
-    return () => window.removeEventListener('mousedown', handlePointerDown)
-  }, [isOverflowOpen])
-
-  useEffect(() => {
     function handleKeydown(event: KeyboardEvent) {
-      const target = event.target
-      const isTextField =
-        target instanceof HTMLInputElement ||
-        target instanceof HTMLTextAreaElement ||
-        (target instanceof HTMLElement && target.isContentEditable)
-
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'n') {
-        event.preventDefault()
-        setIsOverflowOpen(false)
-        setNewSessionDraft('')
-        setIsNewSessionOpen(true)
-        return
-      }
-
-      if (isTextField) {
-        return
-      }
-
-      if (event.key === '[') {
+      if (event.key === '1') {
+        setViewMode('briefing')
+      } else if (event.key === '2') {
+        setViewMode('floor')
+      } else if (event.key === '3') {
+        setViewMode('record')
+      } else if (event.key === '[') {
         setSelectedSpeakerIndex((current) => (current > 0 ? current - 1 : current))
       } else if (event.key === ']') {
         setSelectedSpeakerIndex((current) =>
           current < debateQueue.length - 1 ? current + 1 : current,
         )
       } else if (event.key === '/') {
-        event.preventDefault()
-        setIsOverflowOpen(false)
-        setIsNewSessionOpen(true)
+        const textarea = document.querySelector('textarea')
+        if (textarea instanceof HTMLTextAreaElement) {
+          event.preventDefault()
+          textarea.focus()
+          textarea.select()
+        }
       }
     }
 
@@ -537,7 +404,6 @@ function App() {
       window.clearInterval(timerRef.current)
       timerRef.current = null
     }
-
     timeoutRefs.current.forEach((id) => window.clearTimeout(id))
     timeoutRefs.current = []
   }
@@ -557,17 +423,16 @@ function App() {
     }, 1000)
   }
 
-  function prepareNewSession(topic?: string) {
+  function prepareNewSession() {
     if (selectedCount === 0) {
-      setActionMessage('Select at least one persona before provisioning a new session.')
+      setActionMessage('Select at least one executive before starting the session.')
       return
     }
 
-    const normalizedTopic = topic ? normalizeTopic(topic) : ''
-
     clearLiveTimers()
-    setIsOverflowOpen(false)
     setIsSessionBooting(true)
+    setPageMode('new')
+    setViewMode('floor')
     setSessionStatus('READY')
     setSessionPhase('initial')
     setTimerSeconds(0)
@@ -577,37 +442,25 @@ function App() {
     setIsStreaming(false)
     setStreamLabel('Preparing session runtime')
 
-    if (normalizedTopic) {
-      setQuery(normalizedTopic)
-      setSessionTitle(normalizedTopic)
-    }
-
     const selectedIds = new Set(selectedPersonas.map((persona) => persona.id))
     setPersonas(resetPersonas(selectedIds))
-    setSelectedPersonaId(initialResponseOrder.find((id) => selectedIds.has(id)) ?? null)
-    setActionMessage('Provisioning a fresh boardroom and syncing the selected executive panel...')
-
     setSessionHistory((current) => [
       {
-        id: `session-${Date.now()}`,
-        title: normalizedTopic || sessionTitle,
-        startedAt: new Date().toLocaleString(undefined, {
-          month: 'short',
-          day: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-        }),
-        participantCount: selectedIds.size,
+        id: `${Date.now()}`,
+        title: query.trim() || 'Untitled boardroom session',
+        startedAt: new Date().toLocaleString(),
+        participantCount: selectedCount,
       },
       ...current,
     ])
+    setActionMessage('Getting the board ready…')
 
     queueTimeout(() => {
-      setActionMessage('Indexing attached files and building the opening response queue...')
+      setActionMessage('Reading the attached context…')
     }, 450)
 
     queueTimeout(() => {
-      setActionMessage('Session is live. Initial positions are now being requested from the board.')
+      setActionMessage('The session is live. Each executive is preparing a position.')
       setIsSessionBooting(false)
       startLiveSession()
     }, 1300)
@@ -641,29 +494,17 @@ function App() {
           ),
         )
         setActionMessage(
-          'All dummy responses have completed. Review details, open the report, or start a new session.',
+          'The board has finished. Review the counsel, share the session, or run it again.',
         )
         return
       }
 
-      const fallbackPersona = mockPersonas.find((persona) => persona.id === speakerId)
-      const fallbackResponse = personaResponseContent[speakerId]
-      const script =
-        debateScripts[speakerId] ??
-        [
-          fallbackResponse?.take ?? fallbackPersona?.take,
-          fallbackResponse?.counsel
-            ? `Final counsel: ${fallbackResponse.counsel}`
-            : 'Final counsel recorded.',
-        ]
-          .filter(Boolean)
-          .join('\n\n')
+      const script = debateScripts[speakerId] ?? 'Final counsel recorded.'
       const words = script.split(' ')
       let tokenIndex = 0
 
       setActiveSpeakerId(speakerId)
       setSelectedSpeakerIndex(speakerIndex)
-      setSelectedPersonaId(speakerId)
       setStreamedDebates((current) => ({ ...current, [speakerId]: '' }))
       setIsStreaming(true)
       setStreamLabel(`Streaming ${speakerId.toUpperCase()} rebuttal`)
@@ -672,7 +513,6 @@ function App() {
           if (!persona.isSelected) {
             return persona
           }
-
           if (persona.id === speakerId) {
             return {
               ...persona,
@@ -681,7 +521,6 @@ function App() {
               debateStatus: 'Rebuttal live',
             }
           }
-
           return {
             ...persona,
             isActiveSpeaker: false,
@@ -727,7 +566,7 @@ function App() {
 
   function startLiveSession() {
     if (selectedCount === 0) {
-      setActionMessage('Select at least one persona before starting the live demo.')
+      setActionMessage('Select at least one executive before starting the session.')
       return
     }
 
@@ -744,7 +583,7 @@ function App() {
     setStreamedDebates({})
     setIsStreaming(false)
     setStreamLabel('Initial positions streaming')
-    setActionMessage('Live dummy stream started. CFO will respond first, then GC.')
+    setActionMessage('Initial positions are arriving. The debate will begin automatically.')
     setPersonas(resetPersonas(selectedIds))
     startTimer()
 
@@ -807,12 +646,9 @@ function App() {
   }
 
   function handleClearSelection() {
-    setPersonas((current) =>
-      current.map((persona, index) => ({ ...persona, isSelected: index === 0 })),
-    )
+    setPersonas((current) => current.map((persona) => ({ ...persona, isSelected: false })))
     setSelectedSpeakerIndex(0)
-    setSelectedPersonaId(mockPersonas[0]?.id ?? null)
-    setActionMessage('Selection reduced to a single lead persona.')
+    setActionMessage('Board cleared. Select at least one executive before starting the session.')
   }
 
   function handleRemoveFile(fileId: string) {
@@ -821,7 +657,7 @@ function App() {
       setSelectedFileId(nextFiles[0]?.id ?? null)
       return nextFiles
     })
-    setActionMessage('File removed from this local dummy session.')
+    setActionMessage('File removed from this session.')
   }
 
   async function handleCopyLink() {
@@ -880,21 +716,20 @@ function App() {
 
     setFiles((current) => [...current, nextFile])
     setSelectedFileId(nextFile.id)
-    setActionMessage('A new dummy context file was added and is ready to inspect.')
+    setActionMessage('New context was added and is ready to review.')
   }
 
   function openReportPage() {
     setActiveNavId('history')
     setPageMode('history')
-    setIsOverflowOpen(false)
+    setViewMode('record')
     setActionMessage('The full session report is open with every agent response and the board verdict.')
   }
 
-  function openReplayPage() {
-    setPageMode('replays')
-    setActiveNavId('current')
-    setIsOverflowOpen(false)
-    setActionMessage('Replay mode lets you step through the preserved debate in speaking order.')
+  function openProfilePage() {
+    setActiveNavId('profile')
+    setPageMode('profile')
+    setActionMessage('Your profile is open with workspace activity and session preferences.')
   }
 
   function handleAbortOrRestart() {
@@ -905,7 +740,7 @@ function App() {
       setIsStreaming(false)
       setActiveSpeakerId(null)
       setStreamLabel('Session paused locally')
-      setActionMessage('Session stopped. Existing dummy content stays visible.')
+      setActionMessage('Session stopped. Everything received so far is still visible.')
       return
     }
 
@@ -921,37 +756,33 @@ function App() {
     ) {
       setIsAuthenticated(true)
       setLoginError('')
-      setActionMessage('Access granted. Start a new session to provision the boardroom.')
+      setActionMessage('Review the question, choose the board, and press Submit.')
       return
     }
 
     setLoginError('Incorrect ID or password. Use the demo credentials shown on the card.')
   }
 
-  function handleLogout() {
-    clearLiveTimers()
-    setIsSessionBooting(false)
-    setIsOverflowOpen(false)
-    setIsAuthenticated(false)
-    setSessionStatus('READY')
-    setPageMode('current')
-    setActiveNavId('current')
-  }
-
-  function openProfilePage() {
-    setActiveNavId('profile')
-    setPageMode('profile')
-    setIsOverflowOpen(false)
-    setActionMessage('Your profile is open with workspace activity and session preferences.')
-  }
-
-  function handleSidebarSelect(id: 'current' | 'history' | 'settings') {
+  function handleSidebarSelect(id: string) {
     setActiveNavId(id)
-    setIsOverflowOpen(false)
 
     if (id === 'history') {
       openReportPage()
       setIsFilesOpen(false)
+      return
+    }
+
+    if (id === 'replays') {
+      setPageMode('replays')
+      setViewMode('record')
+      setSelectedSpeakerIndex(0)
+      setActionMessage('Replay mode resets the attention trail so you can step through the room again.')
+      return
+    }
+
+    if (id === 'personas') {
+      setPageMode('personas')
+      setActionMessage('Persona library is open so you can curate the board composition before the next run.')
       return
     }
 
@@ -961,37 +792,11 @@ function App() {
       return
     }
 
-    setPageMode('current')
-    setActionMessage('Returned to the live workspace.')
-  }
-
-  function handleSelectPersona(personaId: string) {
-    setSelectedPersonaId(personaId)
-    const queueIndex = debateQueue.findIndex((persona) => persona.id === personaId)
-    if (queueIndex >= 0) {
-      setSelectedSpeakerIndex(queueIndex)
+    if (id === 'new') {
+      setPageMode('new')
+      setViewMode('floor')
+      setActionMessage('Choose the board, refine the question, then start the session.')
     }
-  }
-
-  function handleSubmitNewSession() {
-    const normalizedTopic = normalizeTopic(newSessionDraft)
-    if (!normalizedTopic) {
-      return
-    }
-
-    setIsNewSessionOpen(false)
-    setNewSessionDraft('')
-    startTransition(() => {
-      setPageMode('current')
-      setActiveNavId('current')
-    })
-    prepareNewSession(normalizedTopic)
-  }
-
-  function getEvidenceForPersona(personaId: string) {
-    return (personaRelations[personaId]?.evidenceFileIds ?? [])
-      .map((fileId) => files.find((file) => file.id === fileId))
-      .filter((file): file is SessionFile => Boolean(file))
   }
 
   if (!isAuthenticated) {
@@ -1008,418 +813,511 @@ function App() {
   }
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell view-${viewMode}`}>
       <Sidebar
-        navItems={navItems}
+        navItems={sidebarNav}
         activeId={activeNavId}
-        onNewSession={() => {
-          setIsOverflowOpen(false)
-          setNewSessionDraft('')
-          setIsNewSessionOpen(true)
-        }}
         onSelect={handleSidebarSelect}
         onProfileClick={openProfilePage}
         isProfileActive={pageMode === 'profile'}
         user={user}
       />
 
-      <main className="workspace">
+      <main className={`workspace page-${pageMode}`} data-testid="boardroom-workspace">
         <header className="topbar">
-          <div className="status-cluster">
-            <span
-              className={`status-indicator status-indicator--${
-                isSessionBooting ? 'preparing' : sessionStatus.toLowerCase()
-              }`}
-            >
-              <span className="status-indicator__dot" aria-hidden="true" />
-              {isSessionBooting ? 'Preparing' : sessionStatus}
-            </span>
-            <span className="timer">{formattedTimer}</span>
+          <div className="topbar-copy">
+            <span className="hero-kicker">{topbarMeta.kicker}</span>
+            <div className="session-line">
+              <h1>{topbarMeta.title}</h1>
+              <span
+                aria-live="assertive"
+                className={`live-chip ${
+                  sessionStatus === 'ABORTED'
+                    ? 'aborted'
+                    : sessionStatus === 'COMPLETE'
+                      ? 'complete'
+                      : ''
+                }`}
+              >
+                {sessionStatus}
+              </span>
+              <span className="timer">{formattedTimer}</span>
+            </div>
+            <p className="action-message" aria-live="polite">{actionMessage}</p>
           </div>
 
           <div className="topbar-actions">
-            <button type="button" className="ghost-button" onClick={() => setIsShareOpen(true)}>
+            <button
+              type="button"
+              className="ghost-button autoscroll-button"
+              onClick={() => setAutoScroll((current) => !current)}
+            >
+              <Settings2 size={16} />
+              Auto-scroll {autoScroll ? 'On' : 'Off'}
+            </button>
+            <button
+              type="button"
+              className="ghost-button logout-button"
+              onClick={() => {
+                clearLiveTimers()
+                setIsSessionBooting(false)
+                setIsAuthenticated(false)
+                setSessionStatus('READY')
+                setActionMessage('Signed out. Sign in again to launch the boardroom.')
+              }}
+            >
+              <LogOut size={16} />
+              Log out
+            </button>
+            <button type="button" className="ghost-button session-control-button" onClick={handleAbortOrRestart}>
+              {sessionStatus === 'LIVE' ? <PauseCircle size={16} /> : <CirclePlay size={16} />}
+              {sessionStatus === 'LIVE' ? 'Abort Session' : isSessionBooting ? 'Preparing...' : 'Run Again'}
+            </button>
+            <button type="button" className="primary-button" onClick={() => setIsShareOpen(true)}>
               <Share2 size={16} />
               Share
             </button>
-
-            <div className="overflow-wrap" ref={overflowRef}>
-              <button
-                type="button"
-                className="ghost-button square"
-                aria-expanded={isOverflowOpen}
-                aria-label="Open more actions"
-                onClick={() => setIsOverflowOpen((current) => !current)}
-              >
-                <MoreHorizontal size={16} />
-              </button>
-
-              {isOverflowOpen ? (
-                <div className="overflow-menu">
-                  <button type="button" onClick={openReplayPage}>
-                    <CirclePlay size={15} />
-                    Replay View
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsOverflowOpen(false)
-                      setIsPersonaManagerOpen(true)
-                    }}
-                  >
-                    <UserRound size={15} />
-                    Manage Participants
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsOverflowOpen(false)
-                      setIsFilesOpen(true)
-                    }}
-                  >
-                    <Files size={15} />
-                    View Files
-                  </button>
-                  <button type="button" onClick={handleAddContext}>
-                    <Plus size={15} />
-                    Add Context
-                  </button>
-                  <button type="button" onClick={handleAbortOrRestart}>
-                    <PauseCircle size={15} />
-                    {sessionStatus === 'LIVE' ? 'Pause Session' : 'Run Current Session'}
-                  </button>
-                  <button type="button" onClick={handleLogout}>
-                    <LogOut size={15} />
-                    Log Out
-                  </button>
-                </div>
-              ) : null}
-            </div>
           </div>
         </header>
 
-        {pageMode === 'current' ? (
+        {pageMode === 'new' ? (
           <>
-            <section className="workspace-panel session-header">
-              <div className="session-header__top">
-                <div className="session-header__copy">
-                  <span className="panel-kicker">{sessionKicker}</span>
-                  <h1>{sessionTitle}</h1>
-                  <p className="session-header__query">{query}</p>
-                </div>
+            <section className="session-overview" aria-label="Board selection">
+          <article className="overview-panel overview-panel--roster">
+            <div className="overview-header">
+              <div>
+                <span className="panel-kicker">Session Roster</span>
+                <h2>Choose your board</h2>
+              </div>
+              <strong>{selectedCount} / {personas.length}</strong>
+            </div>
 
-                <div className="session-header__tools">
+            <div className="agent-roster">
+              {selectedPersonas.map((persona) => {
+                const isCommander = currentCommander?.id === persona.id
+                return (
                   <button
+                    key={persona.id}
                     type="button"
-                    className="ghost-button compact"
-                    onClick={() => setIsPersonaManagerOpen(true)}
+                    className={`agent-chip${isCommander ? ' active' : ''}`}
+                    style={{ '--persona-accent': persona.color } as CSSProperties}
+                    onClick={() =>
+                      setSelectedSpeakerIndex(
+                        Math.max(
+                          debateQueue.findIndex((entry) => entry.id === persona.id),
+                          0,
+                        ),
+                      )
+                    }
                   >
-                    <UserRound size={14} />
-                    {selectedCount} participant{selectedCount === 1 ? '' : 's'}
+                    <span className="agent-chip__avatar">
+                      <PersonaAvatar persona={persona} />
+                    </span>
+                    <span className="agent-chip__meta">
+                      <strong>{persona.shortRole}</strong>
+                      <small>{persona.status}</small>
+                    </span>
                   </button>
+                )
+              })}
+            </div>
+          </article>
+
+          {currentCommander ? (
+            <article
+              className="overview-panel overview-panel--commander"
+              style={{ '--persona-accent': currentCommander.color } as CSSProperties}
+            >
+              <span className="panel-kicker">Current Command</span>
+              <div className="commander-card">
+                <div className="commander-identity">
+                  <span className="commander-avatar">
+                    <PersonaAvatar persona={currentCommander} />
+                  </span>
+                  <div>
+                    <h2>{currentCommander.role}</h2>
+                    <p>{currentCommander.expertise}</p>
+                  </div>
+                </div>
+                <div className="commander-stats">
+                  <div>
+                    <span className="micro-label">State</span>
+                    <strong>{currentCommander.status}</strong>
+                  </div>
+                  <div>
+                    <span className="micro-label">Command Track</span>
+                    <strong>{currentCommander.debateStatus ?? 'Awaiting turn'}</strong>
+                  </div>
+                  <div>
+                    <span className="micro-label">Evidence</span>
+                    <strong>{focusRelation?.evidenceFileIds?.length ?? 0} files in scope</strong>
+                  </div>
+                </div>
+              </div>
+            </article>
+          ) : null}
+            </section>
+
+            <section className="phase-header" aria-label="Session progress">
+          <div className={`phase-block ${sessionPhase === 'initial' ? 'active' : ''}`}>
+            <span className="panel-kicker">Phase 1 of 2</span>
+            <h2>Initial Positions</h2>
+            <p>Independent executive positions</p>
+            <strong className="phase-emphasis">{selectedCount} active voices</strong>
+          </div>
+          <div
+            className={`phase-block ${
+              sessionPhase === 'debate' || sessionPhase === 'complete' ? 'active' : ''
+            }`}
+          >
+            <span className="panel-kicker">Phase 2</span>
+            <h2>Debate</h2>
+            <p>Challenges and final counsel</p>
+            <strong className="phase-emphasis">
+              {upcomingSpeaker ? `${upcomingSpeaker.shortRole} queued next` : 'Final counsel archived'}
+            </strong>
+          </div>
+            </section>
+
+            <section className="briefing-grid">
+          <article className="briefing-card briefing-card--hero">
+            <span className="panel-kicker">Decision Frame</span>
+            <h2>{query}</h2>
+            <p>Board-level acquisition review with staged positions, live rebuttals, and persistent evidence.</p>
+          </article>
+          <article className="briefing-card">
+            <span className="panel-kicker">Decision Temperature</span>
+            <strong>{decisionTemperature}</strong>
+            <p>{sessionPhase === 'debate' ? 'Convictions are actively being tested.' : 'The room is still forming its first positions.'}</p>
+          </article>
+          <article className="briefing-card">
+            <span className="panel-kicker">Record State</span>
+            <strong>{sessionStatus}</strong>
+            <p>
+              {respondedCount} of {selectedCount} voices logged. Files remain attached to the
+              briefing context.
+            </p>
+          </article>
+            </section>
+
+            <section className="control-strip">
+          <div className="mode-switch" role="tablist" aria-label="Workspace focus">
+            {(['briefing', 'floor', 'record'] as ViewMode[]).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                className={`mode-pill${viewMode === mode ? ' active' : ''}`}
+                onClick={() => setViewMode(mode)}
+              >
+                {mode}
+              </button>
+            ))}
+          </div>
+          <div className="command-palette" aria-label="Keyboard hints">
+            {commandHints.map((hint) => (
+              <span key={hint.key} className="command-chip">
+                <strong>{hint.key}</strong>
+                {hint.label}
+              </span>
+            ))}
+          </div>
+            </section>
+
+            <section className="composer-layout">
+          <div className="composer-card">
+            <span className="micro-label">Your Query</span>
+            <textarea
+              aria-label="Boardroom query"
+              data-testid="boardroom-query"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              onInput={(event) => {
+                event.currentTarget.style.height = 'auto'
+                event.currentTarget.style.height = `${event.currentTarget.scrollHeight}px`
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.shiftKey && sessionStatus !== 'LIVE') {
+                  event.preventDefault()
+                  prepareNewSession()
+                }
+              }}
+              placeholder="Ask the board…"
+              rows={3}
+            />
+
+            <div className="composer-footer">
+              <div className="pill-row">
+                {files.map((file) => (
                   <button
+                    key={file.id}
                     type="button"
-                    className="ghost-button compact"
-                    onClick={() => setIsFilesOpen(true)}
+                    className={`file-pill${selectedFileId === file.id ? ' active' : ''}`}
+                    onClick={() => {
+                      setSelectedFileId(file.id)
+                      setIsFilesOpen(true)
+                    }}
                   >
                     <Files size={14} />
-                    {files.length} file{files.length === 1 ? '' : 's'}
+                    {file.name}
                   </button>
-                </div>
-              </div>
-
-              <div className="tally-bar" role="group" aria-label="Response summary">
-                {tallies.map((tally) => (
-                  <div key={tally.id} className={`tally tally--${tally.id}`}>
-                    <span className="tally__icon" aria-hidden="true">
-                      <tally.icon size={17} />
-                    </span>
-                    <div className="tally__body">
-                      <p className="tally__headline">
-                        <strong>{tally.count}</strong> {tally.label}
-                      </p>
-                      <span
-                        className="tally__meter"
-                        style={
-                          {
-                            '--progress-width': `${(tally.count / Math.max(selectedCount, 1)) * 100}%`,
-                          } as CSSProperties
-                        }
-                      />
-                    </div>
-                  </div>
                 ))}
-
-                <div className="tally tally--responded">
-                  <div className="tally__body">
-                    <p className="tally__headline tally__headline--count">
-                      {respondedCount} / {selectedCount}
-                    </p>
-                    <span className="tally__caption">Responded</span>
-                  </div>
-                </div>
+                <button type="button" className="ghost-button compact" onClick={handleAddContext}>
+                  <Plus size={14} />
+                  Add Context
+                </button>
+                <button
+                  type="button"
+                  className="ghost-button compact"
+                  onClick={() => setIsFilesOpen(true)}
+                >
+                  <Files size={14} />
+                  View Files
+                </button>
               </div>
-            </section>
 
-            <section className="session-layout">
-              <article className="workspace-panel participant-card">
-                <div className="participant-card__header">
-                  <span className="panel-kicker">Board Positions</span>
-                  <button
-                    type="button"
-                    className="ghost-button compact"
-                    onClick={() => setIsPersonaManagerOpen(true)}
-                  >
-                    Edit
-                  </button>
-                </div>
-
-                <div className="participant-list">
-                  {orderedSelectedPersonas.map((persona) => {
-                    const Icon = persona.icon
-                    const isActive = selectedPersona?.id === persona.id
-                    const hasResponded =
-                      persona.status === 'Responded' ||
-                      persona.status === 'Debating' ||
-                      persona.status === 'Complete'
-                    const responseLabel = hasResponded
-                      ? formatLeaning(persona.leaning)
-                      : persona.status
-                    const tone = hasResponded ? leaningTone(persona.leaning) : 'pending'
-
-                    return (
-                      <button
-                        key={persona.id}
-                        type="button"
-                        className={`participant-row${isActive ? ' participant-row--active' : ''}`}
-                        aria-current={isActive ? 'true' : undefined}
-                        aria-label={`${persona.shortRole}, ${personaTitle(persona)}, ${responseLabel}`}
-                        onClick={() => handleSelectPersona(persona.id)}
-                      >
-                        <span className="participant-row__accent" aria-hidden="true" />
-                        <span className="participant-row__avatar" aria-hidden="true">
-                          <Icon size={16} />
-                        </span>
-                        <span className="participant-row__copy">
-                          <strong>{persona.shortRole}</strong>
-                          <span>{personaTitle(persona)}</span>
-                        </span>
-                        <span
-                          className={`participant-row__status tone-${tone}${
-                            hasResponded ? '' : ' participant-row__status--pending'
-                          }`}
-                        >
-                          <span className="tone-dot" aria-hidden="true" />
-                          {responseLabel}
-                        </span>
-                        <ChevronRight
-                          size={15}
-                          className="participant-row__chevron"
-                          aria-hidden="true"
-                        />
-                      </button>
+              <div className="composer-actions">
+                <button
+                  type="button"
+                  className="ghost-button square"
+                  onClick={() => {
+                    setAutoScroll((current) => !current)
+                    setActionMessage(
+                      `Live session preferences updated. Auto-scroll ${
+                        !autoScroll ? 'enabled' : 'disabled'
+                      }.`,
                     )
-                  })}
+                  }}
+                >
+                  <Settings2 size={16} />
+                </button>
+                <button
+                  type="button"
+                  className={`primary-button${sessionStatus === 'LIVE' ? ' danger-button' : ''}`}
+                  onClick={sessionStatus === 'LIVE' ? handleAbortOrRestart : prepareNewSession}
+                  disabled={isSessionBooting}
+                  data-testid="session-submit"
+                >
+                  {sessionStatus === 'LIVE' ? <PauseCircle size={15} /> : <Send size={15} />}
+                  {sessionStatus === 'LIVE' ? 'Abort Session' : isSessionBooting ? 'Preparing' : 'Submit'}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <aside className="selection-card">
+            <div className="selection-top">
+              <div>
+                <span className="micro-label">Selected Personas</span>
+                <strong>
+                  {selectedCount} / {personas.length}
+                </strong>
+              </div>
+              <button
+                type="button"
+                className="ghost-button compact"
+                onClick={() => setIsPersonaManagerOpen(true)}
+              >
+                Manage
+                <ChevronDown size={14} />
+              </button>
+            </div>
+
+            <div className="selected-avatar-row">
+              {selectedPersonas.map((persona) => {
+                return (
+                  <button
+                    key={persona.id}
+                    type="button"
+                    className={`selected-avatar${
+                      activeSpeakerId === persona.id || panelSpeaker?.id === persona.id ? ' active' : ''
+                    }`}
+                    style={{ '--persona-accent': persona.color } as CSSProperties}
+                    onClick={() =>
+                      setSelectedSpeakerIndex(
+                        Math.max(
+                          debateQueue.findIndex((entry) => entry.id === persona.id),
+                          0,
+                        ),
+                      )
+                    }
+                  >
+                    <PersonaAvatar persona={persona} />
+                  </button>
+                )
+              })}
+            </div>
+          </aside>
+            </section>
+
+            <section className="content-grid">
+          <div className="decision-floor">
+            <div className="floor-header">
+              <div>
+                <span className="panel-kicker">The Floor</span>
+                <h2>Board responses</h2>
+              </div>
+              <p>Independent positions, followed by debate.</p>
+            </div>
+
+            {selectedCount === 0 ? (
+              <div className="board-empty" role="status">
+                <span className="panel-kicker">Board empty</span>
+                <h3>Choose at least one executive</h3>
+                <p>Your selected board will appear here.</p>
+                <button
+                  type="button"
+                  className="primary-button compact"
+                  onClick={() => setIsPersonaManagerOpen(true)}
+                >
+                  Choose executives
+                </button>
+              </div>
+            ) : null}
+
+            {primaryFocus && focusRelation ? (
+              <article className="insight-bar">
+                <div>
+                  <span className="panel-kicker">Attention Model</span>
+                  <strong>{primaryFocus.shortRole} is currently shaping the room.</strong>
+                </div>
+                <div className="insight-tags">
+                  <span className="insight-tag">
+                    Confidence {focusRelation.confidence}
+                  </span>
+                  {(focusRelation.backs ?? []).map((role) => (
+                    <span key={`backs-${role}`} className="insight-tag">
+                      Backs {role.toUpperCase()}
+                    </span>
+                  ))}
+                  {(focusRelation.challenges ?? []).map((role) => (
+                    <span key={`challenges-${role}`} className="insight-tag muted">
+                      Challenges {role.toUpperCase()}
+                    </span>
+                  ))}
                 </div>
               </article>
+            ) : null}
 
-              <article className="workspace-panel detail-card">
-                {selectedPersona ? (
-                  <>
-                    <div className="detail-card__header">
-                      <div className="detail-card__identity">
-                        <span className="detail-card__avatar" aria-hidden="true">
-                          {(() => {
-                            const Icon = selectedPersona.icon
-                            return <Icon size={20} />
-                          })()}
-                        </span>
-                        <div>
-                          <h2>{selectedPersona.shortRole}</h2>
-                          <p>{personaTitle(selectedPersona)}</p>
-                        </div>
-                      </div>
+            <div className="featured-floor">
+              {primaryFocus ? (
+                <div className="featured-card-wrap">
+                  <span className="featured-label">Lead Voice</span>
+                  <PersonaCard
+                    persona={primaryFocus}
+                    debateText={streamedDebates[primaryFocus.id]}
+                    isDebating={isStreaming && activeSpeakerId === primaryFocus.id}
+                    onRetry={handleRetry}
+                  />
+                </div>
+              ) : null}
+              {preferredCounterpart ? (
+                <div className="featured-card-wrap">
+                  <span className="featured-label">Counterweight</span>
+                  <PersonaCard
+                    persona={preferredCounterpart}
+                    debateText={streamedDebates[preferredCounterpart.id]}
+                    isDebating={isStreaming && activeSpeakerId === preferredCounterpart.id}
+                    onRetry={handleRetry}
+                  />
+                </div>
+              ) : null}
+            </div>
 
-                      <span
-                        className={`leaning-chip tone-${
-                          selectedPersona.status === 'Responded' ||
-                          selectedPersona.status === 'Debating' ||
-                          selectedPersona.status === 'Complete'
-                            ? leaningTone(selectedPersona.leaning)
-                            : 'pending'
-                        }`}
-                      >
-                        <span className="tone-dot" aria-hidden="true" />
-                        {selectedPersona.status === 'Responded' ||
-                        selectedPersona.status === 'Debating' ||
-                        selectedPersona.status === 'Complete'
-                          ? formatLeaning(selectedPersona.leaning)
-                          : selectedPersona.status}
-                      </span>
-                    </div>
+            <div className="persona-grid persona-grid--secondary">
+              {remainingFloorPersonas.map((persona) => (
+                <PersonaCard
+                  key={persona.id}
+                  persona={persona}
+                  debateText={streamedDebates[persona.id]}
+                  isDebating={isStreaming && activeSpeakerId === persona.id}
+                  onRetry={handleRetry}
+                />
+              ))}
+            </div>
+          </div>
 
-                    {isPersonaPending ? (
-                      <div className="thinking-state">
-                        <p className="thinking-state__line" aria-live="polite">
-                          <span className="thinking-dots" aria-hidden="true">
-                            <span />
-                            <span />
-                            <span />
-                          </span>
-                          <span key={thinkingLine(selectedPersona)} className="thinking-state__text">
-                            {thinkingLine(selectedPersona)}
-                          </span>
-                        </p>
-                        <div className="skeleton-block">
-                          <span className="skeleton-line skeleton-line--lg" />
-                          <span className="skeleton-line skeleton-line--md" />
-                          <span className="skeleton-line skeleton-line--sm" />
-                        </div>
-                      </div>
-                    ) : (
-                      <p className="detail-card__summary">
-                        {selectedPersona.isActiveSpeaker && activeDebateText
-                          ? activeDebateText
-                          : selectedPersona.take}
-                        {selectedPersona.isActiveSpeaker && isStreaming ? (
-                          <span className="streaming-caret" aria-hidden="true" />
-                        ) : null}
-                      </p>
-                    )}
+          <div className="record-rail">
+            <article className="rail-card rail-card--summary">
+              <span className="panel-kicker">The Record</span>
+              <h3>Session recommendation track</h3>
+              <ul className="rail-points">
+                <li>CFO opens the financial challenge.</li>
+                <li>GC follows with legal conditions and diligence guardrails.</li>
+                <li>Every subsequent persona enters the queue with preserved context.</li>
+              </ul>
+            </article>
 
-                    <div className="detail-card__section">
-                      <span className="micro-label">Key Points</span>
-                      {isPersonaPending ? (
-                        <div className="skeleton-block">
-                          <span className="skeleton-line skeleton-line--md" />
-                          <span className="skeleton-line skeleton-line--sm" />
-                          <span className="skeleton-line skeleton-line--xs" />
-                        </div>
-                      ) : (
-                        <ul className="detail-list detail-list--checked">
-                          {selectedPersona.reasons.map((reason) => (
-                            <li key={reason}>
-                              <CircleCheck size={15} aria-hidden="true" />
-                              <span>{reason}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-
-                    <div className="detail-card__section">
-                      <span className="micro-label">Recommendation</span>
-                      {isPersonaPending ? (
-                        <div className="skeleton-block">
-                          <span className="skeleton-line skeleton-line--md" />
-                        </div>
-                      ) : (
-                        <div className="recommendation-box">
-                          <Lightbulb size={16} aria-hidden="true" />
-                          <p>{selectedPersona.counsel}</p>
-                        </div>
-                      )}
-                    </div>
-
-                    {focusEvidence.length > 0 ? (
-                      <div className="detail-card__section detail-card__section--evidence">
-                        <span className="micro-label">Supporting Files</span>
-                        <div className="evidence-list">
-                          {focusEvidence.map((file) => (
-                            <button
-                              key={file.id}
-                              type="button"
-                              className="evidence-item"
-                              onClick={() => {
-                                setSelectedFileId(file.id)
-                                setIsFilesOpen(true)
-                              }}
-                            >
-                              <strong>{file.name}</strong>
-                              <span>{file.extractedState}</span>
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    ) : null}
-
-                    <div className="detail-card__footer">
-                      <span>{selectedPersona.timeLabel}</span>
-                      {selectedPersona.hasRetry ? (
-                        <button
-                          type="button"
-                          className="inline-button"
-                          onClick={() => handleRetry(selectedPersona.id)}
-                        >
-                          Retry response
-                        </button>
-                      ) : (
-                        <span>{selectedPersona.debateStatus ?? 'Signal stable'}</span>
-                      )}
-                    </div>
-                  </>
-                ) : (
-                  <div className="detail-card__empty">
-                    <h2>No participant selected</h2>
-                    <p>Select a board member from the left list to review their position.</p>
-                  </div>
-                )}
+            {primaryFocus ? (
+              <article className="rail-card rail-card--evidence">
+                <span className="panel-kicker">Evidence Trace</span>
+                <h3>{primaryFocus.shortRole} is citing these inputs</h3>
+                <div className="evidence-list">
+                  {evidenceFiles.map((file) => (
+                    <button
+                      key={file.id}
+                      type="button"
+                      className="evidence-item"
+                      onClick={() => {
+                        setSelectedFileId(file.id)
+                        setIsFilesOpen(true)
+                      }}
+                    >
+                      <strong>{file.name}</strong>
+                      <span>{file.extractedState}</span>
+                    </button>
+                  ))}
+                </div>
               </article>
+            ) : null}
+
+            {panelSpeaker ? (
+              <DebatePanel
+                activeSpeaker={panelSpeaker}
+                upcomingSpeaker={upcomingSpeaker}
+                debateText={activeDebateText}
+                isStreaming={isStreaming && panelSpeaker.id === activeSpeakerId}
+                streamLabel={streamLabel}
+                onPrevious={handlePreviousSpeaker}
+                onNext={handleNextSpeaker}
+              />
+            ) : null}
+          </div>
             </section>
 
-            <section className="workspace-panel synthesis-card">
-              <span className="panel-kicker">Board Synthesis</span>
-
-              <div className="synthesis-grid">
-                <article className="synthesis-panel synthesis-panel--agreement">
-                  <h3>
-                    <CircleCheck size={16} aria-hidden="true" />
-                    Overall Summary
-                  </h3>
-                  <p>{sessionPhase === 'complete' ? sessionVerdict.summary : sessionSummary}</p>
-                </article>
-
-                <article className="synthesis-panel synthesis-panel--concern">
-                  <h3>
-                    <Lightbulb size={16} aria-hidden="true" />
-                    Key Themes
-                  </h3>
-                  <ul className="detail-list">
-                    {(keyThemes.length > 0 ? keyThemes : sessionVerdict.rationale).map((item) => (
-                      <li key={item}>{item}</li>
-                    ))}
-                  </ul>
-                </article>
-
-                <article className="synthesis-panel synthesis-panel--condition">
-                  <h3>
-                    <Flag size={16} aria-hidden="true" />
-                    Next Steps
-                  </h3>
-                  <ol className="detail-list detail-list--numbered">
-                    {sessionVerdict.conditions.map((item) => (
-                      <li key={item}>{item}</li>
-                    ))}
-                  </ol>
-                </article>
-
-                <article className="primary-action-panel">
-                  <button
-                    type="button"
-                    className="primary-button primary-button--large"
-                    onClick={openReportPage}
-                  >
-                    <Sparkles size={16} aria-hidden="true" />
-                    <span>Generate Recommendation</span>
-                    <ArrowRight size={16} aria-hidden="true" />
-                  </button>
-                  <p>
-                    AI will synthesize all positions into a final recommendation with every response
-                    and supporting file.
-                  </p>
-                </article>
-              </div>
-            </section>
+            <section className="status-strip">
+          <div>
+            <span className="micro-label">Streaming Status</span>
+            <strong>{sessionStatus === 'LIVE' ? 'Connected' : sessionStatus}</strong>
+            <p>
+              {sessionPhase === 'debate'
+                ? 'Debate tokens are rendering live'
+                : 'Initial positions are being staged locally'}
+            </p>
+          </div>
+          <div>
+            <span className="micro-label">Responses</span>
+            <strong>
+              {respondedCount} / {selectedCount} completed
+            </strong>
+            <p>Independent persona updates preserved</p>
+          </div>
+          <div>
+            <span className="micro-label">Debate Queue</span>
+            <strong>
+              {upcomingSpeaker
+                ? `${upcomingSpeaker.shortRole} is next`
+                : sessionPhase === 'complete'
+                  ? 'All speakers logged'
+                  : 'Preparing first speaker'}
+            </strong>
+            <p>CFO opens the floor, then GC follows.</p>
+          </div>
+          <div>
+            <span className="micro-label">Auto-scroll</span>
+            <strong>{autoScroll ? 'On' : 'Off'}</strong>
+            <p>Reduced motion respected</p>
+            </div>
+          </section>
           </>
         ) : pageMode === 'history' ? (
           <SessionReport
@@ -1436,15 +1334,16 @@ function App() {
               setIsFilesOpen(true)
             }}
             onReturnToWorkspace={() => {
-              setPageMode('current')
-              setActiveNavId('current')
+              setPageMode('new')
+              setActiveNavId('new')
+              setViewMode('floor')
               setActionMessage('Returned to the live workspace.')
             }}
           />
         ) : pageMode === 'profile' ? (
           <UserPage
             user={user}
-            sessionTitle={sessionTitle}
+            sessionTitle={query}
             sessionStatus={sessionStatus}
             formattedTimer={formattedTimer}
             selectedCount={selectedCount}
@@ -1459,61 +1358,79 @@ function App() {
             accessLevel={accessLevel}
             permissionLevel={permissionLevel}
             onUserChange={setUser}
-            onToggleAutoScroll={() => {
-              setAutoScroll((current) => !current)
-              setActionMessage(
-                `Auto-scroll turned ${!autoScroll ? 'on' : 'off'} for the current session.`,
-              )
-            }}
+            onToggleAutoScroll={() => setAutoScroll((current) => !current)}
             onAccessLevelChange={setAccessLevel}
             onPermissionChange={setPermissionLevel}
-            onOpenSession={() => {
-              setPageMode('current')
-              setActiveNavId('current')
-              setActionMessage('Returned to the live workspace.')
-            }}
+            onOpenSession={() => handleSidebarSelect('new')}
             onOpenReport={openReportPage}
           />
         ) : pageMode === 'replays' ? (
-          <section className="aux-page">
-            <div className="aux-grid">
-              <article className="workspace-panel">
-                <span className="panel-kicker">Replay View</span>
-                <h2>Step through the debate in speaking order</h2>
-                <p className="aux-copy">
-                  Review each rebuttal, inspect preserved speaker order, and keep the live session
-                  data intact while you navigate.
+          <section className="page-shell">
+            <div className="page-grid page-grid--replays">
+              <article className="page-card page-card--hero">
+                <span className="panel-kicker">Replay Summary</span>
+                <h2>Step through the room in speaking order</h2>
+                <p>
+                  CFO opens the debate, GC follows second, and every subsequent rebuttal remains
+                  preserved as a navigable record.
                 </p>
+              </article>
 
-                <div className="participant-list participant-list--replay">
+              <article className="page-card">
+                <span className="panel-kicker">Queue Health</span>
+                <div className="page-metrics">
+                  <div>
+                    <small>Current focus</small>
+                    <strong>{panelSpeaker?.shortRole ?? 'None'}</strong>
+                  </div>
+                  <div>
+                    <small>Queued voices</small>
+                    <strong>{debateQueue.length}</strong>
+                  </div>
+                  <div>
+                    <small>Live stream</small>
+                    <strong>{isStreaming ? 'Running' : 'Paused'}</strong>
+                  </div>
+                </div>
+              </article>
+            </div>
+
+            <div className="page-grid page-grid--split">
+              <article className="page-card">
+                <div className="page-section-header">
+                  <div>
+                    <span className="panel-kicker">Speaker Timeline</span>
+                    <h3>Rebuttal order</h3>
+                  </div>
+                </div>
+
+                <div className="stack-list">
                   {debateQueue.map((persona, index) => {
-                    const Icon = persona.icon
                     const isActive = panelSpeaker?.id === persona.id
-
                     return (
                       <button
                         key={persona.id}
                         type="button"
-                        className={`participant-row${isActive ? ' participant-row--active' : ''}`}
-                        style={{ '--persona-accent': persona.color } as CSSProperties}
+                        className={`stack-row${isActive ? ' active' : ''}`}
                         onClick={() => setSelectedSpeakerIndex(index)}
                       >
-                        <span className="participant-row__accent" />
-                        <span className="participant-row__avatar">
-                          <Icon size={15} />
-                        </span>
-                        <span className="participant-row__copy">
-                          <strong>{persona.shortRole}</strong>
-                          <span>{persona.debateStatus ?? persona.status}</span>
-                        </span>
-                        <span className="participant-row__status">#{index + 1}</span>
+                        <div className="stack-row__meta">
+                          <span className="stack-avatar">
+                            <PersonaAvatar persona={persona} />
+                          </span>
+                          <div>
+                            <strong>{persona.role}</strong>
+                            <p>{persona.debateStatus ?? persona.status}</p>
+                          </div>
+                        </div>
+                        <span className="status-tag">#{index + 1}</span>
                       </button>
                     )
                   })}
                 </div>
               </article>
 
-              <div className="aux-stack">
+              <div className="record-rail">
                 {panelSpeaker ? (
                   <DebatePanel
                     activeSpeaker={panelSpeaker}
@@ -1526,93 +1443,164 @@ function App() {
                   />
                 ) : null}
 
-                <article className="workspace-panel">
-                  <span className="panel-kicker">Speaker Position</span>
-                  <h2>{panelSpeaker?.role ?? 'No speaker selected'}</h2>
-                  <p className="aux-copy">
+                <article className="page-card">
+                  <div className="page-section-header">
+                    <div>
+                      <span className="panel-kicker">Speaker Position</span>
+                      <h3>{panelSpeaker?.role ?? 'No speaker selected'}</h3>
+                    </div>
+                    <span className="status-pill">
+                      {panelSpeaker?.status ?? 'Waiting'}
+                    </span>
+                  </div>
+                  <p className="page-copy">
                     {panelSpeaker?.take ?? 'Choose a speaker to inspect the preserved position.'}
                   </p>
                 </article>
               </div>
             </div>
           </section>
-        ) : (
-          <section className="aux-page">
-            <div className="aux-grid aux-grid--settings">
-              <article className="workspace-panel">
-                <span className="panel-kicker">Workspace Controls</span>
-                <h2>Manage session behavior</h2>
-                <p className="aux-copy">
-                  Open sharing tools, inspect source files, toggle live behavior, and run the
-                  current session again without leaving the workspace.
+        ) : pageMode === 'personas' ? (
+          <section className="page-shell">
+            <div className="page-grid page-grid--personas">
+              <article className="page-card page-card--hero">
+                <span className="panel-kicker">Board Composition</span>
+                <h2>Shape the room before the next live run</h2>
+                <p>
+                  Select which agents participate, inspect their expertise, and tune the board for
+                  the next recommendation cycle.
                 </p>
+              </article>
 
-                <div className="utility-list">
+              <article className="page-card">
+                <span className="panel-kicker">Selection Summary</span>
+                <div className="page-metrics">
+                  <div>
+                    <small>Selected</small>
+                    <strong>{selectedCount}</strong>
+                  </div>
+                  <div>
+                    <small>Available</small>
+                    <strong>{personas.length}</strong>
+                  </div>
+                  <div>
+                    <small>Next speaker</small>
+                    <strong>{debateQueue[0]?.shortRole ?? 'None'}</strong>
+                  </div>
+                </div>
+                <div className="page-actions">
+                  <button type="button" className="ghost-button" onClick={handleSelectAll}>
+                    Select All
+                  </button>
+                  <button type="button" className="ghost-button" onClick={handleClearSelection}>
+                    Keep One
+                  </button>
+                  <button type="button" className="primary-button" onClick={() => handleSidebarSelect('new')}>
+                    Run Session
+                  </button>
+                </div>
+              </article>
+            </div>
+
+            <div className="persona-library">
+              {personas.map((persona) => {
+                return (
+                  <article
+                    key={persona.id}
+                    className={`persona-library-card${persona.isSelected ? ' active' : ''}`}
+                    style={{ '--persona-accent': persona.color } as CSSProperties}
+                  >
+                    <div className="persona-library-card__top">
+                      <div className="persona-library-card__identity">
+                        <span className="persona-library-card__avatar">
+                          <PersonaAvatar persona={persona} />
+                        </span>
+                        <div>
+                          <h3>{persona.role}</h3>
+                          <p>{persona.expertise}</p>
+                        </div>
+                      </div>
+                      <span className={`status-pill status-${persona.status.toLowerCase()}`}>
+                        {persona.isSelected ? 'Selected' : 'Idle'}
+                      </span>
+                    </div>
+                    <p className="page-copy">{persona.take}</p>
+                    <div className="page-actions">
+                      <button
+                        type="button"
+                        className={persona.isSelected ? 'primary-button compact' : 'ghost-button compact'}
+                        onClick={() => togglePersona(persona.id)}
+                      >
+                        {persona.isSelected ? 'Included' : 'Add Persona'}
+                      </button>
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+          </section>
+        ) : (
+          <section className="page-shell">
+            <div className="page-grid page-grid--settings">
+              <article className="page-card page-card--hero">
+                <span className="panel-kicker">Workspace Behavior</span>
+                <h2>Control the local demo environment</h2>
+                <p>
+                  Adjust how the mock session behaves, open the sharing flow, and review attached
+                  evidence without leaving the control surface.
+                </p>
+              </article>
+
+              <article className="page-card">
+                <span className="panel-kicker">Live Controls</span>
+                <div className="settings-list">
                   <button
                     type="button"
-                    className="utility-row"
+                    className="stack-row"
                     onClick={() => {
                       setAutoScroll((current) => !current)
                       setActionMessage(`Auto-scroll turned ${!autoScroll ? 'on' : 'off'} for the current session.`)
                     }}
                   >
-                    <div>
-                      <strong>Auto-scroll</strong>
-                      <span>Keep the debate panel pinned to live updates.</span>
+                    <div className="stack-row__meta">
+                      <div>
+                        <strong>Auto-scroll</strong>
+                        <p>Keep the debate panel pinned to the live stream.</p>
+                      </div>
                     </div>
                     <span className="status-tag">{autoScroll ? 'On' : 'Off'}</span>
                   </button>
-
-                  <button type="button" className="utility-row" onClick={() => setIsShareOpen(true)}>
-                    <div>
-                      <strong>Share session</strong>
-                      <span>Open invite, access, and copy-link controls.</span>
+                  <button type="button" className="stack-row" onClick={() => setIsShareOpen(true)}>
+                    <div className="stack-row__meta">
+                      <div>
+                        <strong>Share session</strong>
+                        <p>Open invite, access, and link controls.</p>
+                      </div>
                     </div>
                     <span className="status-tag">Open</span>
                   </button>
-
-                  <button type="button" className="utility-row" onClick={() => setIsFilesOpen(true)}>
-                    <div>
-                      <strong>View files</strong>
-                      <span>Inspect every attached file and extraction state.</span>
+                  <button type="button" className="stack-row" onClick={() => setIsFilesOpen(true)}>
+                    <div className="stack-row__meta">
+                      <div>
+                        <strong>View source files</strong>
+                        <p>Inspect every file attached to the current boardroom run.</p>
+                      </div>
                     </div>
                     <span className="status-tag">{files.length} files</span>
                   </button>
-
-                  <button
-                    type="button"
-                    className="utility-row"
-                    onClick={() => setIsPersonaManagerOpen(true)}
-                  >
-                    <div>
-                      <strong>Manage participants</strong>
-                      <span>Choose who joins the next boardroom run.</span>
-                    </div>
-                    <span className="status-tag">{selectedCount}</span>
-                  </button>
-
-                  <button type="button" className="utility-row" onClick={handleAddContext}>
-                    <div>
-                      <strong>Add context</strong>
-                      <span>Append another mock source file to the session.</span>
-                    </div>
-                    <span className="status-tag">New</span>
-                  </button>
-
-                  <button type="button" className="utility-row" onClick={handleAbortOrRestart}>
-                    <div>
-                      <strong>{sessionStatus === 'LIVE' ? 'Pause session' : 'Run current session'}</strong>
-                      <span>Control the timer and active debate stream.</span>
-                    </div>
-                    <span className="status-tag">{sessionStatus}</span>
-                  </button>
                 </div>
               </article>
+            </div>
 
-              <article className="workspace-panel">
-                <span className="panel-kicker">Share Defaults</span>
-                <h2>Current access and audience</h2>
-                <div className="settings-metrics">
+            <div className="page-grid page-grid--split">
+              <article className="page-card">
+                <div className="page-section-header">
+                  <div>
+                    <span className="panel-kicker">Access Defaults</span>
+                    <h3>Sharing and permissions</h3>
+                  </div>
+                </div>
+                <div className="page-metrics">
                   <div>
                     <small>Access</small>
                     <strong>{accessLevel}</strong>
@@ -1625,33 +1613,32 @@ function App() {
                     <small>Invitees</small>
                     <strong>{invitees.length}</strong>
                   </div>
+                </div>
+              </article>
+
+              <article className="page-card">
+                <div className="page-section-header">
                   <div>
-                    <small>Status</small>
-                    <strong>{sessionStatus}</strong>
+                    <span className="panel-kicker">Session Utilities</span>
+                    <h3>Quick actions</h3>
                   </div>
                 </div>
-
-                <div className="invite-chips settings-invitees">
-                  {invitees.map((invitee) => (
-                    <span key={invitee.id} className="invite-chip">
-                      {invitee.email}
-                    </span>
-                  ))}
+                <div className="page-actions">
+                  <button type="button" className="ghost-button" onClick={handleAbortOrRestart}>
+                    {sessionStatus === 'LIVE' ? 'Abort Session' : 'Run Again'}
+                  </button>
+                  <button type="button" className="ghost-button" onClick={handleAddContext}>
+                    Add Context
+                  </button>
+                  <button type="button" className="primary-button" onClick={handleCopyLink}>
+                    Copy Link
+                  </button>
                 </div>
               </article>
             </div>
           </section>
         )}
       </main>
-
-      <NewSessionModal
-        isOpen={isNewSessionOpen}
-        value={newSessionDraft}
-        isSubmitting={isSessionBooting}
-        onClose={() => setIsNewSessionOpen(false)}
-        onChange={setNewSessionDraft}
-        onSubmit={handleSubmitNewSession}
-      />
 
       <ShareModal
         isOpen={isShareOpen}

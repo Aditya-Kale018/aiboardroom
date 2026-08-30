@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "prebuild": "node scripts/clean-dist.mjs",
     "build": "tsc -b && vite build",
+    "postbuild": "node scripts/prepare-sites.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

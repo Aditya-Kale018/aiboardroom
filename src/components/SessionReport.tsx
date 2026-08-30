@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import { ArrowRight, FileText } from 'lucide-react'
 import type { Persona, SessionFile } from '../types'
+import { PersonaAvatar } from './PersonaAvatar'
 
 type Verdict = {
   label: string
@@ -110,7 +111,6 @@ export function SessionReport({
 
       <div className="report-agents">
         {personas.map((persona) => {
-          const Icon = persona.icon
           const evidenceFiles = getEvidenceForPersona(persona.id)
 
           return (
@@ -122,7 +122,7 @@ export function SessionReport({
               <div className="report-agent__header">
                 <div className="report-agent__identity">
                   <span className="report-agent__avatar">
-                    <Icon size={18} />
+                    <PersonaAvatar persona={persona} />
                   </span>
                   <div>
                     <h3>{persona.role}</h3>
