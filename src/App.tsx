@@ -22,7 +22,9 @@ import { PersonaManager } from './components/PersonaManager'
 import { FilesPanel } from './components/FilesPanel'
 import { SessionReport } from './components/SessionReport'
 import { PersonaAvatar } from './components/PersonaAvatar'
+import { UserPage } from './components/UserPage'
 import {
+  currentUser,
   debateOrder,
   debateScripts,
   defaultAccessLevel,
@@ -38,12 +40,20 @@ import {
   shareLink,
   sidebarNav,
 } from './data/mockBoardroom'
-import type { AccessLevel, Invitee, PermissionLevel, Persona, SessionFile } from './types'
+import type {
+  AccessLevel,
+  CurrentUser,
+  Invitee,
+  PermissionLevel,
+  Persona,
+  SessionFile,
+  SessionLogEntry,
+} from './types'
 
 type SessionStatus = 'LIVE' | 'ABORTED' | 'COMPLETE' | 'READY'
 type SessionPhase = 'initial' | 'debate' | 'complete'
 type ViewMode = 'briefing' | 'floor' | 'record'
-type PageMode = 'new' | 'history' | 'replays' | 'personas' | 'settings'
+type PageMode = 'new' | 'history' | 'replays' | 'personas' | 'settings' | 'profile'
 const DEMO_CREDENTIALS = {
   id: 'admin@aiboardroom.local',
   password: 'Boardroom2026',
@@ -235,6 +245,8 @@ function App() {
   const [loginPassword, setLoginPassword] = useState('')
   const [loginError, setLoginError] = useState('')
   const [isSessionBooting, setIsSessionBooting] = useState(false)
+  const [user, setUser] = useState<CurrentUser>(currentUser)
+  const [sessionHistory, setSessionHistory] = useState<SessionLogEntry[]>([])
   const [actionMessage, setActionMessage] = useState(
     'Sign in to start a boardroom session.',
   )
@@ -296,6 +308,11 @@ function App() {
   const respondedCount = personas.filter((persona) =>
     ['Responded', 'Debating', 'Complete'].includes(persona.status),
   ).length
+  const supportCount = respondedPersonas.filter((persona) => persona.leaning === 'For').length
+  const conditionalCount = respondedPersonas.filter(
+    (persona) => persona.leaning === 'Conditional',
+  ).length
+  const opposeCount = respondedPersonas.filter((persona) => persona.leaning === 'Against').length
   const formattedTimer = new Date(timerSeconds * 1000).toISOString().slice(14, 19)
   const decisionTemperature =
     sessionPhase === 'complete'
@@ -326,6 +343,7 @@ function App() {
     replays: { kicker: 'Replay Theatre', title: 'Debate Playback' },
     personas: { kicker: 'Board Design', title: 'Persona Library' },
     settings: { kicker: 'Workspace Controls', title: 'Session Settings' },
+    profile: { kicker: 'Member Workspace', title: 'Your Boardroom Profile' },
   }
   const topbarMeta = topbarTitles[pageMode]
 
@@ -426,6 +444,15 @@ function App() {
 
     const selectedIds = new Set(selectedPersonas.map((persona) => persona.id))
     setPersonas(resetPersonas(selectedIds))
+    setSessionHistory((current) => [
+      {
+        id: `${Date.now()}`,
+        title: query.trim() || 'Untitled boardroom session',
+        startedAt: new Date().toLocaleString(),
+        participantCount: selectedCount,
+      },
+      ...current,
+    ])
     setActionMessage('Getting the board ready…')
 
     queueTimeout(() => {
@@ -699,6 +726,12 @@ function App() {
     setActionMessage('The full session report is open with every agent response and the board verdict.')
   }
 
+  function openProfilePage() {
+    setActiveNavId('profile')
+    setPageMode('profile')
+    setActionMessage('Your profile is open with workspace activity and session preferences.')
+  }
+
   function handleAbortOrRestart() {
     if (sessionStatus === 'LIVE') {
       clearLiveTimers()
@@ -785,7 +818,9 @@ function App() {
         navItems={sidebarNav}
         activeId={activeNavId}
         onSelect={handleSidebarSelect}
-        onProfileClick={() => setActionMessage('Profile panel is mocked for this local demo.')}
+        onProfileClick={openProfilePage}
+        isProfileActive={pageMode === 'profile'}
+        user={user}
       />
 
       <main className={`workspace page-${pageMode}`} data-testid="boardroom-workspace">
@@ -1304,6 +1339,30 @@ function App() {
               setViewMode('floor')
               setActionMessage('Returned to the live workspace.')
             }}
+          />
+        ) : pageMode === 'profile' ? (
+          <UserPage
+            user={user}
+            sessionTitle={query}
+            sessionStatus={sessionStatus}
+            formattedTimer={formattedTimer}
+            selectedCount={selectedCount}
+            respondedCount={respondedCount}
+            fileCount={files.length}
+            inviteeCount={invitees.length}
+            supportCount={supportCount}
+            conditionalCount={conditionalCount}
+            opposeCount={opposeCount}
+            sessionHistory={sessionHistory}
+            autoScroll={autoScroll}
+            accessLevel={accessLevel}
+            permissionLevel={permissionLevel}
+            onUserChange={setUser}
+            onToggleAutoScroll={() => setAutoScroll((current) => !current)}
+            onAccessLevelChange={setAccessLevel}
+            onPermissionChange={setPermissionLevel}
+            onOpenSession={() => handleSidebarSelect('new')}
+            onOpenReport={openReportPage}
           />
         ) : pageMode === 'replays' ? (
           <section className="page-shell">

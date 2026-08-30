@@ -3429,3 +3429,361 @@ textarea:focus-visible {
     font-size: 0.58rem;
   }
 }
+
+/* Profile page carried forward from upstream -------------------------------- */
+
+.user-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.user-page .workspace-panel {
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  background: var(--bg-elevated);
+}
+
+.user-hero {
+  padding: 26px 28px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.user-hero__identity {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  min-width: 0;
+}
+
+.user-hero__avatar {
+  width: 66px;
+  height: 66px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border: 1px solid var(--border-strong);
+  background: var(--accent);
+  color: var(--text-primary);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.user-hero__copy,
+.user-stat > div,
+.user-pref > div:not(.chip-group) {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.user-hero__copy {
+  gap: 7px;
+}
+
+.user-hero h1 {
+  margin: 0;
+  font-size: clamp(1.7rem, 2.5vw, 2.25rem);
+  line-height: 1.1;
+}
+
+.user-hero__role,
+.user-empty {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.user-hero__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-top: 3px;
+}
+
+.user-hero__meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-tertiary);
+  font-size: 0.8rem;
+}
+
+.user-hero__edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.user-field {
+  min-width: 190px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.user-field input {
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+}
+
+.user-hero__edit-actions,
+.user-panel__actions,
+.user-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.user-stat-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.user-stat {
+  padding: 16px 18px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.user-stat__icon {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border: 1px solid var(--border-strong);
+  background: var(--accent-soft);
+}
+
+.user-stat > div {
+  gap: 2px;
+}
+
+.user-stat strong {
+  font-size: 1.35rem;
+  line-height: 1.1;
+}
+
+.user-stat span,
+.user-history span {
+  color: var(--text-tertiary);
+  font-size: 0.76rem;
+}
+
+.user-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.user-panel {
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.user-panel__header,
+.user-pref,
+.user-readout > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.user-panel__header {
+  align-items: center;
+}
+
+.user-panel h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.25;
+}
+
+.user-panel__divider {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--border-subtle);
+}
+
+.user-panel__actions {
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.user-readout {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.user-readout > div {
+  align-items: baseline;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.user-readout > div:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.user-readout dt {
+  color: var(--text-tertiary);
+  font-size: 0.8rem;
+}
+
+.user-readout dd {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: right;
+}
+
+.user-readout__mono {
+  font-family: "JetBrains Mono", "Courier New", monospace;
+}
+
+.user-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-soft);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+.user-history {
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+}
+
+.user-history li {
+  padding: 11px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-soft);
+}
+
+.user-pref {
+  align-items: center;
+  padding: 14px 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.user-pref--stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.user-pref > div:not(.chip-group) {
+  gap: 3px;
+}
+
+.user-pref span {
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+.toggle {
+  width: 42px;
+  height: 24px;
+  padding: 2px;
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--bg-soft);
+}
+
+.toggle__thumb {
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  transition: transform 160ms ease;
+}
+
+.toggle--on {
+  background: var(--accent);
+}
+
+.toggle--on .toggle__thumb {
+  transform: translateX(18px);
+}
+
+.profile-card--active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.status-tone-live,
+.status-tone-complete {
+  color: var(--success);
+  border-color: var(--success);
+}
+
+.status-tone-aborted {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+@media (max-width: 1100px) {
+  .user-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .user-stat-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .user-hero {
+    flex-direction: column;
+    padding: 18px;
+  }
+
+  .user-hero__identity,
+  .user-pref,
+  .user-readout > div {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .user-stat-row {
+    grid-template-columns: 1fr;
+  }
+
+  .user-panel {
+    padding: 18px;
+  }
+
+  .user-readout dd {
+    text-align: left;
+  }
+}
